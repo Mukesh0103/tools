@@ -60,18 +60,18 @@ export function RangePicker({
   }
 
   const dateInput =
-    "h-9 w-full rounded-lg border border-border bg-surface px-2 text-[13px] outline-none focus:border-primary focus:ring-3 focus:ring-primary-ring";
+    "h-9 w-full rounded-lg border border-border-strong bg-hover px-2 text-[13px] outline-none focus:border-primary focus:ring-3 focus:ring-primary-ring";
 
   return (
     <Popover open={open} onOpenChange={openChange}>
       <PopoverTrigger asChild>
-        <Button size="md" className={cn("h-9 justify-start text-[13px]", className)}>
+        <Button size="md" className={cn("h-11 justify-start rounded-xl text-sm", className)}>
           <Calendar className="size-[15px]" strokeWidth={1.75} aria-hidden />
           <span className="truncate md:hidden">{compactLabel(value)}</span>
           <span className="hidden truncate md:inline">{formatRangeLabel(value)}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="flex w-[280px] flex-col gap-3">
+      <PopoverContent className="flex w-[300px] flex-col gap-3">
         <div className="flex flex-col gap-0.5" role="group" aria-label="Presets">
           {presets.map((p) => {
             const on = p.range.start === value.start && p.range.end === value.end;
@@ -85,7 +85,7 @@ export function RangePicker({
                   onOpenChange(false);
                 }}
                 className={cn(
-                  "flex h-9 items-center justify-between rounded-md px-2 text-left text-[13px] hover:bg-hover",
+                  "flex h-9 items-center justify-between rounded-lg px-2.5 text-left text-[13px] hover:bg-hover",
                   on && "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft",
                 )}
               >
@@ -93,7 +93,7 @@ export function RangePicker({
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   {formatRangeLabel(p.range)}
                   {on ? (
-                    <Check className="size-3.5 text-primary" strokeWidth={2.25} aria-hidden />
+                    <Check className="size-3.5 text-link" strokeWidth={2.25} aria-hidden />
                   ) : null}
                 </span>
               </button>

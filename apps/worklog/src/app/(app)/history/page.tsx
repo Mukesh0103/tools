@@ -19,8 +19,8 @@ const FILTERS: { value: GenerationType | "all"; label: string }[] = [
 ];
 
 const TYPE_STYLE: Record<GenerationType, string> = {
-  standup: "bg-primary-soft text-primary-soft-foreground",
-  weekly: "bg-hover text-subtle-foreground shadow-[inset_0_0_0_1px_var(--border)]",
+  standup: "bg-primary text-primary-foreground",
+  weekly: "text-foreground shadow-[inset_0_0_0_1px_var(--border-strong)]",
   appraisal: "bg-foreground text-background",
 };
 
@@ -44,70 +44,77 @@ export default async function HistoryPage({
   const rows = await listGenerations(userId, filter === "all" ? undefined : filter);
 
   return (
-    <div className="flex w-full max-w-[720px] flex-col gap-5 px-5 pt-14 pb-10 md:px-0">
-      <h1 className="text-[26px] font-semibold tracking-[-0.02em] md:text-[28px]">History</h1>
-      <nav
-        aria-label="Filter by type"
-        className="flex gap-0.5 self-start rounded-lg bg-hover p-[3px]"
-      >
-        {FILTERS.map((f) => {
-          const on = f.value === filter;
-          return (
-            <Link
-              key={f.value}
-              href={f.value === "all" ? "/history" : `/history?type=${f.value}`}
-              aria-current={on ? "page" : undefined}
-              className={cn(
-                "flex h-[30px] items-center rounded-md px-3 text-[13px] font-medium text-subtle-foreground hover:text-foreground",
-                on &&
-                  "bg-surface text-foreground shadow-[0_1px_2px_rgb(28_25_23/0.08),0_0_0_1px_var(--border)]",
-              )}
-            >
-              {f.label}
-            </Link>
-          );
-        })}
-      </nav>
+    <div className="flex w-full max-w-[1120px] flex-col gap-6 px-5 pt-12 pb-10 md:px-10 xl:px-14">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <span className="eyebrow">Everything you’ve generated</span>
+          <h1 className="font-display text-[40px] leading-none font-semibold tracking-[-0.03em] md:text-[52px]">
+            History
+          </h1>
+        </div>
+        <nav
+          aria-label="Filter by type"
+          className="flex gap-0.5 rounded-xl border border-border bg-hover p-[3px]"
+        >
+          {FILTERS.map((f) => {
+            const on = f.value === filter;
+            return (
+              <Link
+                key={f.value}
+                href={f.value === "all" ? "/history" : `/history?type=${f.value}`}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "flex h-8 items-center rounded-[9px] px-3.5 text-[13px] font-medium text-subtle-foreground hover:text-foreground",
+                  on &&
+                    "bg-surface-solid text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_1px_var(--border-strong)]",
+                )}
+              >
+                {f.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 border-t border-border px-3 py-8 max-md:px-0">
-          <span className="text-sm font-semibold">No saved outputs yet</span>
+        <div className="flex flex-col items-start gap-2 rounded-2xl glass p-5">
+          <span className="font-display text-lg font-semibold">No saved outputs yet</span>
           <span className="text-[13px] text-subtle-foreground">
             Every standup, weekly summary and appraisal you generate is kept here.
           </span>
           <Link
             href="/generate"
-            className="text-[13px] font-medium text-primary hover:text-primary-hover"
+            className="text-[13px] font-medium text-link hover:text-link-hover"
           >
             Generate one →
           </Link>
         </div>
       ) : (
-        <ul className="flex flex-col border-t border-border">
+        <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
           {rows.map((g) => (
             <li key={g.id}>
               <Link
                 href={`/generate?from=${g.id}`}
-                className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-b border-border px-3 py-3.5 hover:bg-surface max-md:px-0 md:grid-cols-[104px_minmax(0,1fr)_88px]"
+                className="flex h-full min-h-[168px] flex-col gap-3 rounded-2xl glass p-[18px] transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-lift"
               >
-                <span
-                  className={cn(
-                    "justify-self-start rounded-md px-2 text-xs leading-[22px] font-medium",
-                    TYPE_STYLE[g.type],
-                  )}
-                >
-                  {TYPE_LABEL[g.type]}
+                <span className="flex items-center justify-between gap-3">
+                  <span
+                    className={cn(
+                      "inline-flex h-[22px] items-center rounded-full px-2.5 font-mono text-[11px] font-semibold tracking-[0.04em] uppercase",
+                      TYPE_STYLE[g.type],
+                    )}
+                  >
+                    {TYPE_LABEL[g.type]}
+                  </span>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {formatInTimeZone(g.createdAt, tz, "dd MMM HH:mm")}
+                  </span>
                 </span>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm font-medium">
-                    {formatRangeLabel({ start: g.rangeStart, end: g.rangeEnd })}
-                  </span>
-                  <span className="truncate text-[13px] text-muted-foreground">
-                    {outputPreview(g.output)}
-                  </span>
-                </div>
-                <span className="col-start-2 font-mono text-xs text-muted-foreground md:col-start-auto md:text-right">
-                  {formatInTimeZone(g.createdAt, tz, "dd MMM HH:mm")}
+                <span className="font-display text-xl font-semibold tracking-[-0.02em]">
+                  {formatRangeLabel({ start: g.rangeStart, end: g.rangeEnd })}
+                </span>
+                <span className="line-clamp-3 text-[13px] leading-relaxed text-subtle-foreground">
+                  {outputPreview(g.output, 220)}
                 </span>
               </Link>
             </li>

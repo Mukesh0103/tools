@@ -17,7 +17,7 @@ export function EntryListSkeleton({ groups = 1 }: { groups?: number }) {
     >
       {Array.from({ length: groups }, (_, g) => (
         <div key={g} className="flex flex-col gap-3.5">
-          <Skeleton className="h-3 w-28 bg-border-strong" />
+          <Skeleton className="h-3 w-28" />
           {ROWS.map(([w, tag], i) => (
             <div key={i} className="flex items-center gap-3">
               <Skeleton className="w-[34px]" />

@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
 import { TodayView } from "@/components/entries/today-view";
 import { requireUserId } from "@/lib/auth";
-import { compareDates, isISODate, resolveTimeZone, todayInZone } from "@/lib/dates";
-import { listEntriesForDay } from "@/lib/db/queries/entries";
+import {
+  addDays,
+  compareDates,
+  isISODate,
+  resolveTimeZone,
+  standupRange,
+  todayInZone,
+} from "@/lib/dates";
+import {
+  countEntriesByDay,
+  countEntriesInRange,
+  listEntriesForDay,
+} from "@/lib/db/queries/entries";
 import { listIntegrationStatuses } from "@/lib/db/queries/integrations";
 import { getUserWithSettings } from "@/lib/db/queries/users";
 import { toEntryView } from "@/lib/entry-view";
@@ -21,10 +32,17 @@ export default async function TodayPage({
   const date =
     isISODate(params.date) && compareDates(params.date, today) <= 0 ? params.date : today;
 
-  const [rows, integrations] = await Promise.all([
+  const weekStart = addDays(today, -6);
+  const [rows, integrations, perDay, standupCount] = await Promise.all([
     listEntriesForDay(userId, date),
     listIntegrationStatuses(userId),
+    countEntriesByDay(userId, { start: weekStart, end: today }),
+    countEntriesInRange(userId, standupRange(tz)),
   ]);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(weekStart, i);
+    return { date: day, count: perDay[day] ?? 0 };
+  });
 
   return (
     <TodayView
@@ -34,6 +52,8 @@ export default async function TodayPage({
       tz={tz}
       entries={rows.map((r) => toEntryView(r, tz))}
       integrations={integrations}
+      week={week}
+      standupCount={standupCount}
     />
   );
 }

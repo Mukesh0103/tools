@@ -4,97 +4,118 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens, from the "Components & tokens" board.
- * Small text on tinted chips uses the deeper shades (#4338CA, #B91C1C) so it keeps AA contrast.
+ * Glacier: frosted glass over a navy field lit by soft blue and cyan glows.
+ * Panels (`surface`) are translucent and pick up the glow through `backdrop-blur`;
+ * popovers, dialogs and the phone tab bar use `surface-solid` so text over them stays crisp.
+ * `primary` is the ice-blue fill (with dark ink on top); `link` is the readable text shade of it.
  */
 :root {
-  --background: #fafaf9;
-  --surface: #ffffff;
-  --foreground: #1c1917;
-  --muted-foreground: #78716c;
-  --subtle-foreground: #57534e;
-  --border: #e7e5e4;
-  --border-strong: #d6d3d1;
-  --divider: #f5f5f4;
-  --hover: #f5f5f4;
+  --background: #eef4fb;
+  --surface: rgb(255 255 255 / 0.62);
+  --surface-solid: #ffffff;
+  --foreground: #0b1324;
+  --muted-foreground: #56647c;
+  --subtle-foreground: #3e4c63;
+  --border: rgb(15 23 42 / 0.08);
+  --border-strong: rgb(15 23 42 / 0.15);
+  --divider: rgb(15 23 42 / 0.06);
+  --hover: rgb(15 23 42 / 0.045);
 
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-foreground: #ffffff;
-  --primary-soft: #eef2ff;
-  --primary-soft-border: #c7d2fe;
-  --primary-soft-foreground: #4338ca;
-  --primary-ring: rgb(79 70 229 / 0.14);
+  --primary: #0ea5e9;
+  --primary-hover: #38bdf8;
+  --primary-foreground: #04121f;
+  --primary-soft: rgb(14 165 233 / 0.12);
+  --primary-soft-border: rgb(14 165 233 / 0.42);
+  --primary-soft-foreground: #0369a1;
+  --primary-ring: rgb(14 165 233 / 0.18);
+  --primary-glow: 0 0 0 1px rgb(14 165 233 / 0.35), 0 8px 24px -8px rgb(14 165 233 / 0.55);
+  --link: #0369a1;
+  --link-hover: #075985;
 
-  --blocker: #dc2626;
-  --blocker-soft: #fef2f2;
-  --blocker-border: #fecaca;
-  --blocker-soft-foreground: #b91c1c;
-  --blocker-ring: rgb(220 38 38 / 0.12);
+  --blocker: #c2416b;
+  --blocker-soft: rgb(194 65 107 / 0.09);
+  --blocker-border: rgb(194 65 107 / 0.3);
+  --blocker-soft-foreground: #a3305a;
+  --blocker-ring: rgb(194 65 107 / 0.14);
 
-  /* Pull request status words on imported entries (GitHub's colours, AA on every surface) */
-  --pr-open: #1a7f37;
-  --pr-merged: #8250df;
-  --pr-closed: #cf222e;
+  /* Pull request status words on imported entries (AA on every surface) */
+  --pr-open: #047857;
+  --pr-merged: #6d28d9;
+  --pr-closed: #b91c1c;
 
-  --inverse: #1c1917;
-  --inverse-foreground: #f5f5f4;
-  --inverse-accent: #a5b4fc;
+  --inverse: #0b1324;
+  --inverse-foreground: #eaf2ff;
+  --inverse-accent: #7dd3fc;
 
-  --avatar: #e0e7ff;
-  --avatar-foreground: #3730a3;
-  --logo-bg: #1c1917;
-  --logo-line: #fafaf9;
-  --logo-accent: #818cf8;
+  --avatar: rgb(14 165 233 / 0.14);
+  --avatar-foreground: #0369a1;
+  --logo-bg: #0ea5e9;
+  --logo-line: #04121f;
+  --logo-accent: #04121f;
 
-  --radius: 8px;
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 20px 50px -24px rgb(30 58 138 / 0.25);
+  --glow-a: rgb(56 189 248 / 0.28);
+  --glow-b: rgb(129 140 248 / 0.24);
+  --glow-c: rgb(34 211 238 / 0.18);
+
+  --radius: 12px;
   color-scheme: light;
 }
 
 .dark {
-  --background: #0c0a09;
-  --surface: #1c1917;
-  --foreground: #f5f5f4;
-  --muted-foreground: #a8a29e;
-  --subtle-foreground: #d6d3d1;
-  --border: #292524;
-  --border-strong: #44403c;
-  --divider: #292524;
-  --hover: #292524;
+  --background: #070b14;
+  --surface: rgb(255 255 255 / 0.045);
+  --surface-solid: #0e1424;
+  --foreground: #eaf2ff;
+  --muted-foreground: #8395b1;
+  --subtle-foreground: #a9b8d0;
+  --border: rgb(255 255 255 / 0.09);
+  --border-strong: rgb(255 255 255 / 0.16);
+  --divider: rgb(255 255 255 / 0.06);
+  --hover: rgb(255 255 255 / 0.06);
 
-  --primary: #818cf8;
-  --primary-hover: #a5b4fc;
-  --primary-foreground: #1e1b4b;
-  --primary-soft: rgb(129 140 248 / 0.16);
-  --primary-soft-border: rgb(129 140 248 / 0.4);
-  --primary-soft-foreground: #c7d2fe;
-  --primary-ring: rgb(129 140 248 / 0.22);
+  --primary: #7dd3fc;
+  --primary-hover: #a5e1fd;
+  --primary-foreground: #04121f;
+  --primary-soft: rgb(125 211 252 / 0.12);
+  --primary-soft-border: rgb(125 211 252 / 0.45);
+  --primary-soft-foreground: #a5e1fd;
+  --primary-ring: rgb(125 211 252 / 0.2);
+  --primary-glow: 0 0 0 1px rgb(125 211 252 / 0.4), 0 8px 24px -6px rgb(56 189 248 / 0.55);
+  --link: #a5e1fd;
+  --link-hover: #d3f0fe;
 
-  --blocker: #f87171;
-  --blocker-soft: rgb(248 113 113 / 0.14);
-  --blocker-border: rgb(248 113 113 / 0.4);
-  --blocker-soft-foreground: #fca5a5;
-  --blocker-ring: rgb(248 113 113 / 0.2);
+  --blocker: #f49aae;
+  --blocker-soft: rgb(244 154 174 / 0.12);
+  --blocker-border: rgb(244 154 174 / 0.35);
+  --blocker-soft-foreground: #f7b4c3;
+  --blocker-ring: rgb(244 154 174 / 0.18);
 
-  --pr-open: #3fb950;
-  --pr-merged: #a371f7;
-  --pr-closed: #f85149;
+  --pr-open: #6ee7b7;
+  --pr-merged: #c4b5fd;
+  --pr-closed: #fca5a5;
 
-  --inverse: #f5f5f4;
-  --inverse-foreground: #1c1917;
-  --inverse-accent: #4f46e5;
+  --inverse: #eaf2ff;
+  --inverse-foreground: #0b1324;
+  --inverse-accent: #0369a1;
 
-  --avatar: rgb(129 140 248 / 0.2);
-  --avatar-foreground: #c7d2fe;
-  --logo-bg: #f5f5f4;
-  --logo-line: #1c1917;
-  --logo-accent: #4f46e5;
+  --avatar: rgb(125 211 252 / 0.14);
+  --avatar-foreground: #a5e1fd;
+  --logo-bg: #7dd3fc;
+  --logo-line: #04121f;
+  --logo-accent: #04121f;
+
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 24px 60px -24px rgb(0 0 0 / 0.7);
+  --glow-a: rgb(56 189 248 / 0.24);
+  --glow-b: rgb(99 102 241 / 0.22);
+  --glow-c: rgb(34 211 238 / 0.14);
   color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle-foreground: var(--subtle-foreground);
@@ -110,6 +131,8 @@
   --color-primary-soft-border: var(--primary-soft-border);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-primary-ring: var(--primary-ring);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
 
   --color-blocker: var(--blocker);
   --color-blocker-soft: var(--blocker-soft);
@@ -134,7 +157,7 @@
   /* shadcn/ui aliases, so generated components pick up the palette */
   --color-card: var(--surface);
   --color-card-foreground: var(--foreground);
-  --color-popover: var(--surface);
+  --color-popover: var(--surface-solid);
   --color-popover-foreground: var(--foreground);
   --color-muted: var(--hover);
   --color-accent: var(--hover);
@@ -144,13 +167,54 @@
   --color-ring: var(--primary);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-space), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Menlo, monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: var(--radius);
+  --shadow-lift: var(--lift);
+  --shadow-glow: var(--primary-glow);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: var(--radius);
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
 
   --animate-fresh: fresh 2.4s ease-out forwards;
+}
+
+/* A frosted panel: translucent fill, hairline edge, blurred glow behind. */
+@utility glass {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Small mono caps label above a heading or a group. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* A keyboard key. */
+@utility kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  text-align: center;
+  color: var(--subtle-foreground);
 }
 
 @keyframes fresh {
@@ -171,11 +235,24 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
+    position: relative;
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  /* The glow field, pinned to the viewport so it stays put while the page scrolls. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 50% at 12% -5%, var(--glow-a), transparent 70%),
+      radial-gradient(50% 45% at 92% 8%, var(--glow-b), transparent 70%),
+      radial-gradient(55% 45% at 55% 108%, var(--glow-c), transparent 70%);
   }
   ::selection {
     background: var(--primary-soft);

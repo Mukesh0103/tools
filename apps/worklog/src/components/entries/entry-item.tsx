@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, GitPullRequest, Pencil, SquareKanban, Trash } from "lucide-react";
+import { ArrowUpRight, Check, GitPullRequest, Pencil, SquareKanban, Trash } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BlockerBadge } from "@/components/ui/chips";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,41 @@ export type EntryItemProps = {
   onUpdate: (entry: EntryView, raw: string) => Promise<unknown>;
   onDelete: (entry: EntryView) => void;
 };
+
+/**
+ * Entries hang off a vertical rail. Its line is drawn by `<Rail>`; each row draws
+ * its own node, so the node's column and the line's offset must stay in step.
+ */
+const ROW =
+  "relative grid grid-cols-[38px_20px_minmax(0,1fr)] items-start gap-x-2.5 py-3 md:grid-cols-[52px_20px_minmax(0,1fr)_auto] md:gap-x-3 md:rounded-xl md:px-3 md:py-2.5";
+
+export function Rail({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "relative flex flex-col before:absolute before:top-4 before:bottom-4 before:left-[57.5px] before:w-px before:bg-border md:gap-0.5 md:before:left-[85.5px]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The "now" marker at the head of today's rail: where the next line will land. */
+export function NowRow() {
+  return (
+    <div className={ROW} aria-hidden>
+      <span className="font-mono text-xs leading-[22px] text-link">now</span>
+      <span className="relative z-10 grid h-[22px] place-items-center">
+        <span className="size-[9px] rounded-full bg-primary shadow-[0_0_0_5px_var(--primary-soft),0_0_12px_var(--primary)]" />
+      </span>
+      <span className="text-[15px] leading-[22px] text-muted-foreground">
+        Your next line lands here
+      </span>
+    </div>
+  );
+}
 
 export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) {
   const [editing, setEditing] = useState(false);
@@ -50,8 +85,14 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) 
 
   if (editing) {
     return (
-      <div className="flex items-center gap-3.5 rounded-lg bg-surface px-3 py-2 shadow-[0_0_0_1px_var(--primary),0_0_0_4px_var(--primary-ring)]">
-        <span className="w-10 shrink-0 font-mono text-xs text-muted-foreground">{entry.time}</span>
+      <div
+        className={cn(
+          ROW,
+          "rounded-xl glass px-3 py-2 shadow-[0_0_0_1px_var(--primary-soft-border),0_0_0_4px_var(--primary-ring)] md:py-2",
+        )}
+      >
+        <span className="font-mono text-xs leading-7 text-muted-foreground">{entry.time}</span>
+        <Node entry={entry} />
         <label htmlFor={`edit-${entry.id}`} className="sr-only">
           Edit entry
         </label>
@@ -71,7 +112,7 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) 
             }
           }}
           onBlur={commit}
-          className="h-7 min-w-0 grow bg-transparent text-[15px] outline-none"
+          className="h-7 min-w-0 bg-transparent text-[15px] outline-none md:col-span-2"
         />
       </div>
     );
@@ -82,29 +123,35 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) 
       tabIndex={-1}
       data-entry-id={entry.id}
       className={cn(
-        "group flex items-start gap-3.5 rounded-lg px-3 py-2.5 outline-none focus-within:bg-surface focus-within:shadow-[0_0_0_1px_var(--border)] hover:bg-surface hover:shadow-[0_0_0_1px_var(--border)] max-md:rounded-none max-md:border-b max-md:border-divider max-md:px-0 max-md:py-3 max-md:focus-within:shadow-none max-md:hover:shadow-none",
+        ROW,
+        "group border-b border-divider outline-none last:border-b-0 md:border-b-0 md:transition-colors md:focus-within:bg-surface md:focus-within:shadow-[inset_0_0_0_1px_var(--border)] md:hover:bg-surface md:hover:shadow-[inset_0_0_0_1px_var(--border)]",
         fresh && "animate-fresh",
       )}
     >
-      <span className="w-10 shrink-0 font-mono text-xs leading-[22px] text-muted-foreground max-md:w-[38px]">
+      <span className="font-mono text-[11px] leading-[22px] text-muted-foreground md:text-xs">
         {entry.time}
       </span>
-      <div className="flex min-w-0 grow flex-wrap items-center gap-x-2 gap-y-1.5 leading-[22px]">
+      <Node entry={entry} fresh={showSaved} />
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 leading-[22px]">
         <span className="text-[15px] break-words">
           <EntryText entry={entry} />
           <SourceLink entry={entry} />
         </span>
         {entry.isBlocker ? <BlockerBadge /> : null}
         {showSaved ? (
-          <span className="inline-flex items-center gap-1 text-xs text-primary" role="status">
-            <Check className="size-3.5" strokeWidth={2.25} aria-hidden />
+          <span
+            className="inline-flex items-center gap-1 text-xs font-medium text-link"
+            role="status"
+          >
+            <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
             Saved
           </span>
         ) : null}
       </div>
-      <div className="-mt-[5px] flex gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 max-md:hidden max-md:opacity-100 max-md:group-focus-within:flex">
+      {/* Shown on hover or focus; phones have no hover, so there they open under the line once it has focus. */}
+      <div className="hidden gap-0.5 transition-opacity group-focus-within:flex max-md:col-start-3 max-md:pt-1 md:-mt-[7px] md:flex md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
         <Button variant="icon" size="icon" aria-label="Edit entry" onClick={startEdit}>
-          <Pencil className="size-4" strokeWidth={1.75} />
+          <Pencil className="size-[15px]" strokeWidth={1.75} />
         </Button>
         <Button
           variant="icon"
@@ -112,11 +159,40 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) 
           aria-label="Delete entry"
           onClick={() => onDelete(entry)}
         >
-          <Trash className="size-4" strokeWidth={1.75} />
+          <Trash className="size-[15px]" strokeWidth={1.75} />
         </Button>
       </div>
     </div>
   );
+}
+
+const NODE_ICONS = { github: GitPullRequest, jira: SquareKanban } as const;
+
+/** The dot on the rail: hollow for typed lines, an icon for imported ones, red for blockers. */
+function Node({ entry, fresh }: { entry: EntryView; fresh?: boolean }) {
+  let mark: React.ReactNode;
+  if (entry.isBlocker) {
+    mark = (
+      <span className="size-[9px] rounded-full bg-blocker shadow-[0_0_0_4px_var(--blocker-soft)]" />
+    );
+  } else if (entry.source !== "manual") {
+    const Icon = NODE_ICONS[entry.source];
+    mark = (
+      <span className="grid size-[22px] place-items-center rounded-full border border-border-strong bg-surface-solid text-subtle-foreground">
+        <Icon className="size-3" strokeWidth={2} aria-hidden />
+      </span>
+    );
+  } else {
+    mark = (
+      <span
+        className={cn(
+          "size-[9px] rounded-full border-2 border-border-strong bg-background",
+          fresh && "border-primary",
+        )}
+      />
+    );
+  }
+  return <span className="relative z-10 grid h-[22px] w-5 place-items-center">{mark}</span>;
 }
 
 const STATUS_COLOURS: Partial<Record<LineStatus, string>> = {
@@ -131,21 +207,21 @@ function EntryText({ entry }: { entry: EntryView }) {
   if (!parts) return <>{entry.text}</>;
   return (
     <>
-      <span className={cn("font-medium", STATUS_COLOURS[parts.status])}>{parts.status}</span>
+      <span className={cn("font-semibold", STATUS_COLOURS[parts.status])}>{parts.status}</span>
       {parts.rest}
     </>
   );
 }
 
 const SOURCES = {
-  github: { icon: GitPullRequest, label: "Open on GitHub" },
-  jira: { icon: SquareKanban, label: "Open in Jira" },
+  github: { label: "Open on GitHub" },
+  jira: { label: "Open in Jira" },
 } as const;
 
 /** Imported entries link back to the pull request or issue they came from. */
 function SourceLink({ entry }: { entry: EntryView }) {
   if (entry.source === "manual" || !entry.url?.startsWith("https://")) return null;
-  const { icon: Icon, label } = SOURCES[entry.source];
+  const { label } = SOURCES[entry.source];
   return (
     <a
       href={entry.url}
@@ -154,9 +230,9 @@ function SourceLink({ entry }: { entry: EntryView }) {
       aria-label={label}
       title={label}
       // Inline at the end of the text, so it wraps with the last word instead of onto its own line.
-      className="-my-1 ml-1 inline-flex rounded-md p-1 align-[-3px] text-muted-foreground hover:text-primary focus-visible:text-primary"
+      className="-my-1 ml-1 inline-flex rounded-md p-1 align-[-3px] text-muted-foreground hover:text-link focus-visible:text-link"
     >
-      <Icon className="size-3.5" strokeWidth={1.9} aria-hidden />
+      <ArrowUpRight className="size-3.5" strokeWidth={2} aria-hidden />
     </a>
   );
 }

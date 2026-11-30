@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { GenerateResult } from "@/app/api/generate/route";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
 import { GENERATE_EVENT, useWindowKeydown, type GenerateShortcutType } from "@/hooks/use-shortcuts";
 import { track } from "@/lib/analytics";
 import { formatRangeLabel, type DateRange } from "@/lib/dates";
@@ -18,10 +17,33 @@ import { copyOutput } from "./output-format";
 import { OutputPanel, type OutputPanelHandle } from "./output-panel";
 import { RangePicker, type RangePreset } from "./range-picker";
 
-const TYPES: { value: GenerationType; label: string; title: string }[] = [
-  { value: "standup", label: "Standup", title: "Standup update" },
-  { value: "weekly", label: "Weekly", title: "Weekly summary" },
-  { value: "appraisal", label: "Appraisal", title: "Appraisal notes" },
+const TYPES: {
+  value: GenerationType;
+  label: string;
+  title: string;
+  about: string;
+  keys?: string[];
+}[] = [
+  {
+    value: "standup",
+    label: "Standup",
+    title: "Standup update",
+    about: "Yesterday, today and blockers",
+  },
+  {
+    value: "weekly",
+    label: "Weekly",
+    title: "Weekly summary",
+    about: "What shipped, what moved",
+    keys: ["G", "W"],
+  },
+  {
+    value: "appraisal",
+    label: "Appraisal",
+    title: "Appraisal notes",
+    about: "Impact over months, grouped by theme",
+    keys: ["G", "A"],
+  },
 ];
 
 type Status = "idle" | "loading" | "done" | "empty" | "error";
@@ -198,7 +220,7 @@ export function GeneratorPanel({
       size="sm"
       onClick={() => void copy()}
       disabled={!hasOutput}
-      variant={copied ? "soft" : "ghost"}
+      variant={copied ? "soft" : "primary"}
       className="max-md:h-11"
     >
       {copied ? (
@@ -216,130 +238,200 @@ export function GeneratorPanel({
   );
 
   return (
-    <div className="flex w-full max-w-[720px] flex-col gap-4 px-5 pt-14 pb-10 md:gap-6 md:px-0">
-      <h1 className="text-[26px] font-semibold tracking-[-0.02em] md:text-[28px]">Generate</h1>
-
-      <section
-        aria-label="Generator"
-        className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:gap-4 md:rounded-lg md:border md:border-border md:bg-surface md:p-5"
-      >
-        <div className="flex flex-col gap-1.5">
-          <span
-            id="type-label"
-            className="hidden text-xs font-medium text-subtle-foreground md:block"
-          >
-            Output
-          </span>
-          <Segmented
-            labelledBy="type-label"
-            label="Output type"
-            options={TYPES}
-            value={type}
-            onChange={(v) => {
-              setType(v);
-              setCopied(false);
-            }}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="hidden text-xs font-medium text-subtle-foreground md:block">
-            Date range
-          </span>
-          <RangePicker
-            value={range}
-            presets={presets[type]}
-            today={today}
-            open={pickerOpen}
-            onOpenChange={setPickerOpen}
-            onChange={(r) => setRanges((prev) => ({ ...prev, [type]: r }))}
-            className="w-full md:w-auto"
-          />
-        </div>
-        <Button
-          variant="primary"
-          size="md"
-          className="h-[38px] gap-2.5 px-4 max-md:h-11 md:ml-auto"
-          onClick={() => void generate()}
-          disabled={loading}
-        >
-          <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
+    <div className="flex w-full max-w-[1120px] flex-col gap-6 px-5 pt-12 pb-10 md:gap-7 md:px-10 xl:px-14">
+      <header className="flex flex-col gap-1.5">
+        <span className="eyebrow">Your log, written up</span>
+        <h1 className="font-display text-[40px] leading-none font-semibold tracking-[-0.03em] md:text-[52px]">
           Generate
-        </Button>
-      </section>
+        </h1>
+      </header>
 
-      <section
-        aria-label="Output"
-        className="flex min-h-[320px] flex-col rounded-lg border border-border bg-surface"
-      >
-        <div className="flex items-center gap-2.5 border-b border-divider py-2.5 pr-3 pl-4 md:pl-5">
-          <span className="text-[13px] font-medium">
-            {status === "idle" ? current.title : outputTitle}
-          </span>
-          {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
-          {loading ? (
-            <span className="text-xs text-muted-foreground max-md:ml-auto" role="status">
-              Generating…
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
+        <section aria-label="Generator" className="flex flex-col gap-5 lg:w-[340px] lg:shrink-0">
+          <div
+            role="group"
+            aria-labelledby="type-label"
+            className="grid grid-cols-3 gap-2 lg:grid-cols-1"
+          >
+            <span id="type-label" className="col-span-full eyebrow">
+              Output
             </span>
-          ) : null}
-          <div className="ml-auto hidden gap-2 md:flex">
-            <Button
-              size="sm"
-              onClick={() => void generate()}
-              disabled={status === "idle" || loading}
-            >
-              <RefreshCw className="size-[15px]" strokeWidth={1.75} aria-hidden />
-              Regenerate
-            </Button>
-            {copyButton}
+            {TYPES.map((t) => {
+              const on = t.value === type;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t.label}
+                  aria-describedby={`type-${t.value}-about`}
+                  onClick={() => {
+                    setType(t.value);
+                    setCopied(false);
+                  }}
+                  className={cn(
+                    "flex items-start gap-3 rounded-2xl border p-3 text-left backdrop-blur-xl backdrop-saturate-150 transition-[border-color,box-shadow] lg:p-3.5",
+                    on
+                      ? "border-primary-soft-border bg-primary-soft shadow-[0_0_0_3px_var(--primary-ring)]"
+                      : "border-border bg-surface hover:border-border-strong",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "mt-px hidden size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-border-strong lg:grid",
+                      on && "border-primary bg-primary text-primary-foreground",
+                    )}
+                  >
+                    {on ? <Check className="size-[11px]" strokeWidth={3.5} /> : null}
+                  </span>
+                  <span className="flex min-w-0 grow flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold">{t.label}</span>
+                    <span
+                      id={`type-${t.value}-about`}
+                      className="hidden text-[13px] text-subtle-foreground lg:block"
+                    >
+                      {t.about}
+                    </span>
+                  </span>
+                  {t.keys ? (
+                    <span aria-hidden className="hidden gap-[3px] lg:flex">
+                      {t.keys.map((k) => (
+                        <kbd key={k} className="kbd">
+                          {k}
+                        </kbd>
+                      ))}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
-        </div>
 
-        <div className="flex grow flex-col px-4 pt-4 pb-5 md:px-5 md:pt-[18px] md:pb-[22px]">
-          {status === "idle" ? (
-            <p className="text-sm text-muted-foreground">
-              Pick an output and a date range, then press Generate. The text lands here and you can
-              edit it before copying.
-            </p>
-          ) : status === "empty" ? (
-            <EmptyRange
-              range={lastRequest.current?.range ?? range}
-              onChangeRange={() => setPickerOpen(true)}
+          <div className="flex flex-col gap-2">
+            <span className="eyebrow">Date range</span>
+            <RangePicker
+              value={range}
+              presets={presets[type]}
+              today={today}
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+              onChange={(r) => setRanges((prev) => ({ ...prev, [type]: r }))}
+              className="w-full"
             />
-          ) : status === "error" && error ? (
-            <div role="alert" className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <span className="flex items-center gap-2 text-sm font-semibold text-blocker-soft-foreground">
-                  <CircleAlert className="size-4" aria-hidden />
-                  Couldn’t create your {requested.label.toLowerCase()}
-                </span>
-                <span className="text-[13px] leading-normal text-subtle-foreground">{error}</span>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" onClick={() => void generate()}>
-                  Retry
-                </Button>
-              </div>
+          </div>
+
+          <Button
+            variant="primary"
+            size="lg"
+            className="gap-2.5 max-md:h-12"
+            onClick={() => void generate()}
+            disabled={loading}
+          >
+            <Sparkles className="size-[18px]" strokeWidth={2} aria-hidden />
+            Generate
+          </Button>
+          <p className="hidden text-xs leading-normal text-muted-foreground lg:block">
+            Written by Claude from the entries in this range. Every result is saved to History.
+          </p>
+        </section>
+
+        <section
+          aria-label="Output"
+          className="flex min-h-[360px] min-w-0 grow flex-col overflow-hidden rounded-[20px] glass shadow-lift"
+        >
+          <div className="flex items-center gap-3 border-b border-border py-3 pr-3 pl-5 md:pl-6">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-display text-lg font-semibold tracking-[-0.02em]">
+                {status === "idle" ? current.title : outputTitle}
+              </span>
+              {meta ? (
+                <span className="font-mono text-[11px] text-muted-foreground">{meta}</span>
+              ) : null}
             </div>
-          ) : (
-            <OutputPanel
-              ref={panelRef}
-              text={text}
-              version={version}
-              label={`Generated ${outputTitle.toLowerCase()}, editable`}
-            />
-          )}
-        </div>
-      </section>
+            {loading ? (
+              <span
+                className="ml-auto flex items-center gap-2 text-xs text-muted-foreground md:ml-0"
+                role="status"
+              >
+                <span
+                  aria-hidden
+                  className="size-1.5 animate-pulse rounded-full bg-primary shadow-[0_0_8px_var(--primary)]"
+                />
+                Generating…
+              </span>
+            ) : null}
+            <div className="ml-auto hidden gap-2 md:flex">
+              <Button
+                size="sm"
+                onClick={() => void generate()}
+                disabled={status === "idle" || loading}
+              >
+                <RefreshCw className="size-[15px]" strokeWidth={1.75} aria-hidden />
+                Regenerate
+              </Button>
+              {copyButton}
+            </div>
+          </div>
+
+          <div className="flex grow flex-col px-5 pt-5 pb-6 md:px-7 md:pt-6 md:pb-7">
+            {status === "idle" ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Pick an output and a date range, then press Generate. The text lands here and you
+                can edit it before copying.
+              </p>
+            ) : status === "empty" ? (
+              <EmptyRange
+                range={lastRequest.current?.range ?? range}
+                onChangeRange={() => setPickerOpen(true)}
+              />
+            ) : status === "error" && error ? (
+              <div role="alert" className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-blocker-soft-foreground">
+                    <CircleAlert className="size-4" aria-hidden />
+                    Couldn’t create your {requested.label.toLowerCase()}
+                  </span>
+                  <span className="text-[13px] leading-normal text-subtle-foreground">{error}</span>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => void generate()}>
+                    Retry
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <OutputPanel
+                ref={panelRef}
+                text={text}
+                version={version}
+                label={`Generated ${outputTitle.toLowerCase()}, editable`}
+              />
+            )}
+          </div>
+
+          {hasOutput ? (
+            <div className="hidden items-center gap-2.5 border-t border-border bg-hover px-6 py-3 text-xs text-muted-foreground md:flex">
+              Click anywhere in the text to edit it before copying
+              <span className="ml-auto flex items-center gap-1.5">
+                <kbd className="kbd">⌘</kbd>
+                <kbd className="kbd">C</kbd>
+                copies it all
+              </span>
+            </div>
+          ) : null}
+        </section>
+      </div>
 
       {status === "done" ? (
         <div className="grid grid-cols-2 gap-2 md:hidden">
-          <Button className="h-11" onClick={() => void generate()}>
+          <Button className="h-12" onClick={() => void generate()}>
             <RefreshCw className="size-[15px]" aria-hidden />
             Regenerate
           </Button>
           <Button
             variant={copied ? "soft" : "primary"}
-            className="h-11"
+            className="h-12"
             disabled={!hasOutput}
             onClick={() => void copy()}
           >

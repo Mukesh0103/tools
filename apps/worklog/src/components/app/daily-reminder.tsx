@@ -119,7 +119,7 @@ export function DailyReminder({
   return (
     <div
       role="status"
-      className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+12px)] z-40 flex animate-in items-center gap-2.5 rounded-lg bg-inverse py-1.5 pr-1.5 pl-3.5 text-[13px] text-inverse-foreground shadow-[0_8px_24px_rgb(28_25_23/0.18)] duration-200 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none sm:inset-x-auto sm:top-4 sm:right-4 sm:max-w-sm"
+      className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+12px)] z-40 flex animate-in items-center gap-2.5 rounded-xl bg-inverse py-1.5 pr-1.5 pl-3.5 text-[13px] text-inverse-foreground shadow-[0_12px_32px_-8px_rgb(0_0_0/0.45)] duration-200 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none sm:inset-x-auto sm:top-4 sm:right-4 sm:max-w-sm"
     >
       <BellRing className="size-[15px] shrink-0 text-inverse-accent" strokeWidth={2} aria-hidden />
       <p className="grow leading-snug">You haven’t logged anything today.</p>

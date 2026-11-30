@@ -59,17 +59,22 @@ export function TimelineView({
   }, [query]);
 
   const chip =
-    "h-[30px] shrink-0 rounded-full border px-3 text-[13px] transition-colors border-border bg-surface text-subtle-foreground hover:border-border-strong hover:text-foreground";
+    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors border-border-strong bg-surface text-subtle-foreground backdrop-blur-xl hover:text-foreground";
   const chipOn =
     "border-foreground bg-foreground text-background hover:border-foreground hover:text-background";
 
   return (
-    <div className="flex w-full max-w-[720px] flex-col gap-5 px-5 pt-14 md:px-0">
-      <header className="flex flex-col gap-3.5 md:gap-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] md:text-[28px]">Timeline</h1>
-        <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary-ring">
+    <div className="flex w-full max-w-[800px] flex-col gap-6 px-5 pt-12 md:px-10">
+      <header className="flex flex-col gap-4 md:gap-[18px]">
+        <div className="flex flex-col gap-1.5">
+          <span className="eyebrow">Every line you’ve logged</span>
+          <h1 className="font-display text-[40px] leading-none font-semibold tracking-[-0.03em] md:text-[52px]">
+            Timeline
+          </h1>
+        </div>
+        <div className="flex h-12 items-center gap-3 rounded-2xl glass pr-2.5 pl-4 shadow-lift focus-within:border-primary-soft-border focus-within:shadow-[0_0_0_4px_var(--primary-ring),var(--lift)] md:h-[52px]">
           <Search
-            className="size-4 shrink-0 text-muted-foreground"
+            className="size-[18px] shrink-0 text-muted-foreground"
             strokeWidth={1.75}
             aria-hidden
           />
@@ -89,8 +94,9 @@ export function TimelineView({
                 else e.currentTarget.blur();
               }
             }}
-            className="h-[38px] min-w-0 grow bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="h-full min-w-0 grow bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
           />
+          <kbd className="kbd max-md:hidden">/</kbd>
         </div>
         <div
           role="group"
@@ -111,6 +117,7 @@ export function TimelineView({
             className={cn(chip, "text-blocker-soft-foreground", filters.blockers && chipOn)}
             onClick={() => navigate({ blockers: filters.blockers ? null : "1" })}
           >
+            <span aria-hidden className="size-[7px] rounded-full bg-blocker" />
             Blockers only
           </button>
         </div>
@@ -119,8 +126,8 @@ export function TimelineView({
       {pending ? (
         <EntryListSkeleton groups={2} />
       ) : groups.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 px-3 py-8 max-md:px-0">
-          <span className="text-sm font-semibold">
+        <div className="flex flex-col items-start gap-2 rounded-2xl glass p-5">
+          <span className="font-display text-lg font-semibold">
             {filtered ? "No entries match" : "Nothing logged yet"}
           </span>
           <span className="text-[13px] text-subtle-foreground">
@@ -129,16 +136,13 @@ export function TimelineView({
               : "Entries you log on Today show up here, grouped by day."}
           </span>
           {!filtered ? (
-            <Link
-              href="/today"
-              className="text-[13px] font-medium text-primary hover:text-primary-hover"
-            >
+            <Link href="/today" className="text-[13px] font-medium text-link hover:text-link-hover">
               Log an entry →
             </Link>
           ) : null}
         </div>
       ) : (
-        <div className="flex flex-col gap-[18px] pb-10">
+        <div className="flex flex-col gap-6 pb-10">
           {groups.map((g) => (
             <DayGroup
               key={g.date}
@@ -153,7 +157,7 @@ export function TimelineView({
             <button
               type="button"
               onClick={() => navigate({ more: String(filters.more + 1) })}
-              className="self-center rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] hover:bg-hover"
+              className="self-center rounded-[10px] border border-border-strong bg-surface px-4 py-2 text-[13px] font-medium backdrop-blur-xl hover:bg-hover"
             >
               Show older entries
             </button>

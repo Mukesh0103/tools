@@ -26,7 +26,7 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       aria-labelledby={labelledBy}
-      className={cn("flex gap-0.5 rounded-lg bg-hover p-[3px]", className)}
+      className={cn("flex gap-0.5 rounded-xl border border-border bg-hover p-[3px]", className)}
     >
       {options.map((option) => {
         const on = option.value === value;
@@ -37,10 +37,10 @@ export function Segmented<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex-1 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-subtle-foreground transition-colors hover:text-foreground",
+              "flex-1 rounded-[9px] px-3 text-[13px] font-medium whitespace-nowrap text-subtle-foreground transition-colors hover:text-foreground",
               size === "md" ? "h-8 px-3.5" : "h-[30px]",
               on &&
-                "bg-surface text-foreground shadow-[0_1px_2px_rgb(28_25_23/0.08),0_0_0_1px_var(--border)]",
+                "bg-surface-solid text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_1px_var(--border-strong)]",
             )}
           >
             {option.label}
