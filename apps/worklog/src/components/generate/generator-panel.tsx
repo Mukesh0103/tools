@@ -319,25 +319,6 @@ export function GeneratorPanel({
               onChange={(r) => setRanges((prev) => ({ ...prev, [type]: r }))}
               className="w-full"
             />
-            <div role="group" aria-label="Quick ranges" className="flex flex-wrap gap-1.5">
-              {presets[type].slice(0, 3).map((p) => {
-                const on = p.range.start === range.start && p.range.end === range.end;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setRanges((prev) => ({ ...prev, [type]: p.range }))}
-                    className={cn(
-                      "h-[30px] rounded-full border border-border-strong bg-surface px-3 text-xs font-medium text-subtle-foreground transition-colors hover:text-foreground",
-                      on && "border-foreground bg-foreground text-background hover:text-background",
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           <Button
