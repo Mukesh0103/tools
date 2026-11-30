@@ -53,7 +53,7 @@ export const OutputPanel = forwardRef<
         edited.current = true;
       }}
       className={cn(
-        "min-h-[230px] text-[15px] leading-[1.65] whitespace-pre-line text-foreground outline-none [&_strong]:font-semibold",
+        "min-h-[260px] text-base leading-[1.7] whitespace-pre-line text-foreground outline-none [&_strong]:font-display [&_strong]:font-semibold [&_strong]:tracking-[-0.01em]",
         className,
       )}
     />

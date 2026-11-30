@@ -43,7 +43,7 @@ export function TimezoneHint({ savedTz }: { savedTz: string }) {
   return (
     <div
       role="status"
-      className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-3 text-[13px] sm:flex-row sm:items-center"
+      className="flex flex-col gap-2.5 rounded-2xl glass px-4 py-3 text-[13px] sm:flex-row sm:items-center"
     >
       <Globe className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
       <p className="grow leading-normal text-subtle-foreground">

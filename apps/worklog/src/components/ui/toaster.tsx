@@ -15,7 +15,7 @@ export function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "flex min-h-10 items-center gap-2.5 rounded-lg bg-inverse px-3.5 py-2 text-[13px] text-inverse-foreground shadow-[0_8px_24px_rgb(28_25_23/0.18)]",
+            "flex min-h-11 items-center gap-2.5 rounded-xl bg-inverse px-4 py-2 text-[13px] font-medium text-inverse-foreground shadow-[0_12px_32px_-8px_rgb(0_0_0/0.45)]",
           actionButton:
             "ml-auto rounded-md px-2 py-1 text-[13px] font-medium text-inverse-accent hover:underline",
           error: "!bg-blocker-soft-foreground !text-white",

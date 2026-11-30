@@ -6,7 +6,7 @@ export default function NotFound() {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo />
       <h1 className="text-xl font-semibold tracking-tight">Page not found</h1>
-      <Link href="/today" className="text-sm font-medium text-primary hover:text-primary-hover">
+      <Link href="/today" className="text-sm font-medium text-link hover:text-link-hover">
         Back to today →
       </Link>
     </main>

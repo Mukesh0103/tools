@@ -14,6 +14,8 @@ export type EntryInputProps = {
   autoFocus?: boolean;
   placeholder?: string;
   className?: string;
+  /** A row of hints and chips under the input, inside the same card. */
+  footer?: React.ReactNode;
 };
 
 export function EntryInput({
@@ -21,6 +23,7 @@ export function EntryInput({
   autoFocus = true,
   placeholder = "What did you work on?",
   className,
+  footer,
 }: EntryInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
@@ -76,48 +79,59 @@ export function EntryInput({
       </label>
       <div
         className={cn(
-          "flex items-center gap-3 rounded-lg border border-border bg-surface pr-1 pl-4 shadow-[0_1px_2px_rgb(28_25_23/0.04)] transition-shadow md:pr-3",
-          "focus-within:border-primary focus-within:ring-3 focus-within:ring-primary-ring",
-          error &&
-            "border-blocker ring-3 ring-blocker-ring focus-within:border-blocker focus-within:ring-blocker-ring",
+          "flex flex-col rounded-2xl border bg-surface shadow-lift backdrop-blur-xl backdrop-saturate-150 transition-shadow md:rounded-[18px]",
+          error
+            ? "border-blocker-border shadow-[0_0_0_4px_var(--blocker-ring)]"
+            : "border-border focus-within:border-primary-soft-border focus-within:shadow-[0_0_0_4px_var(--primary-ring),var(--lift)]",
         )}
       >
-        <input
-          ref={inputRef}
-          id="entry-input"
-          type="text"
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
-          autoComplete="off"
-          autoCapitalize="sentences"
-          enterKeyHint="done"
-          spellCheck
-          maxLength={MAX_ENTRY_LENGTH}
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            if (error && !failedRaw) setError(null);
-          }}
-          onKeyDown={onKeyDown}
-          className="h-12 min-w-0 grow bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:h-[52px]"
-        />
-        <Button
-          variant="primary"
-          size="icon"
-          className="size-10 md:hidden"
-          aria-label="Save entry"
-          onClick={() => void submit(value)}
-        >
-          <ArrowUp className="size-[18px]" strokeWidth={2} />
-        </Button>
+        <div className="flex items-center gap-3 py-1 pr-1 pl-4 md:py-1.5 md:pr-3 md:pl-5">
+          <input
+            ref={inputRef}
+            id="entry-input"
+            type="text"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? errorId : undefined}
+            autoComplete="off"
+            autoCapitalize="sentences"
+            enterKeyHint="done"
+            spellCheck
+            maxLength={MAX_ENTRY_LENGTH}
+            placeholder={placeholder}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              if (error && !failedRaw) setError(null);
+            }}
+            onKeyDown={onKeyDown}
+            className="h-11 min-w-0 grow bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:h-[52px] md:text-[17px]"
+          />
+          <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:flex">
+            <kbd className="kbd">↵</kbd>
+            to log
+          </span>
+          <Button
+            variant="primary"
+            size="icon"
+            className="size-11 rounded-xl md:hidden"
+            aria-label="Save entry"
+            onClick={() => void submit(value)}
+          >
+            <ArrowUp className="size-[18px]" strokeWidth={2.25} />
+          </Button>
+        </div>
+        {footer ? (
+          <div className="flex items-center gap-2.5 border-t border-border px-3 py-2 md:px-4 md:py-2.5">
+            {footer}
+          </div>
+        ) : null}
       </div>
 
       {error ? (
         <div
           id={errorId}
           role="alert"
-          className="flex items-center gap-2.5 text-[13px] text-blocker-soft-foreground"
+          className="flex items-center gap-2.5 px-1 text-[13px] text-blocker-soft-foreground"
         >
           <CircleAlert className="size-4 shrink-0" aria-hidden />
           <span className="grow">{error}</span>

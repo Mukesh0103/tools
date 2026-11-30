@@ -49,7 +49,10 @@ function GoogleIcon() {
 }
 
 const oauthClass =
-  "flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-surface text-sm font-medium text-foreground hover:bg-hover";
+  "flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-border-strong bg-surface text-sm font-medium text-foreground backdrop-blur-xl transition-colors hover:bg-hover";
+
+const fieldClass =
+  "rounded-xl border border-border-strong bg-hover px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary-ring";
 
 export default async function LoginPage({
   searchParams,
@@ -64,45 +67,68 @@ export default async function LoginPage({
 
   return (
     <main className="grid min-h-dvh md:grid-cols-2">
-      <div className="hidden flex-col justify-center gap-7 border-r border-border px-24 md:flex">
+      <div className="hidden flex-col justify-between gap-10 border-r border-border bg-[radial-gradient(var(--border-strong)_1px,transparent_1px)] [background-size:22px_22px] px-16 py-12 md:flex lg:px-20">
         <div className="flex items-center gap-2.5">
-          <LogoMark size={28} className="rounded-[7px]" />
-          <span className="text-[17px] font-semibold tracking-[-0.01em]">Worklog</span>
+          <LogoMark size={30} />
+          <span className="font-display text-xl font-bold tracking-[-0.02em]">Worklog</span>
         </div>
-        <div className="flex flex-col gap-4">
-          <p className="text-[44px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
-            Standup, sorted.
+        <div className="flex max-w-[560px] flex-col gap-7">
+          <p className="font-display text-[64px] leading-[0.98] font-semibold tracking-[-0.035em] text-balance lg:text-[76px]">
+            Standup,{" "}
+            <span className="inline-block -rotate-[1.5deg] rounded-2xl bg-primary px-3 text-primary-foreground shadow-glow">
+              sorted.
+            </span>
           </p>
-          <p className="max-w-110 text-base leading-relaxed text-subtle-foreground">
+          <p className="max-w-110 text-lg leading-relaxed text-subtle-foreground">
             Log one line per task, or let GitHub and Jira do it.
           </p>
+          <div className="flex flex-col overflow-hidden rounded-[18px] glass shadow-lift">
+            <div className="flex items-center border-b border-border px-4 py-3">
+              <span className="eyebrow">Today · 4 lines</span>
+              <span className="ml-auto font-mono text-[11px] text-muted-foreground">→ standup</span>
+            </div>
+            <div className="flex flex-col gap-2 px-[18px] py-4 font-mono text-[13px] text-subtle-foreground">
+              <span>
+                <span className="text-muted-foreground">10:20</span> Sprint planning
+              </span>
+              <span>
+                <span className="text-muted-foreground">13:05</span>{" "}
+                <span className="font-medium text-pr-merged">Merged</span> - PAYM-7 - Add Okta SSO
+                #128
+              </span>
+              <span>
+                <span className="text-muted-foreground">14:40</span> Moved PAYM-9 to Done: Retry
+                payouts
+              </span>
+              <span>
+                <span className="text-muted-foreground">15:32</span> Waiting on DB creds{" "}
+                <span className="text-blocker-soft-foreground">!blocker</span>
+                <span
+                  aria-hidden
+                  className="ml-0.5 inline-block h-[17px] w-2 animate-pulse bg-primary align-[-3px]"
+                />
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="flex max-w-110 flex-col gap-0.5 rounded-lg border border-border bg-surface px-4.5 py-4 font-mono text-[13px] text-subtle-foreground">
-          <span>
-            <span className="text-muted-foreground">10:20</span> Sprint planning
-          </span>
-          <span>
-            <span className="text-muted-foreground">13:05</span>{" "}
-            <span className="font-medium text-pr-merged">Merged</span> - PAYM-7 - Add Okta SSO #128
-          </span>
-          <span>
-            <span className="text-muted-foreground">14:40</span> Moved PAYM-9 to Done: Retry payouts
-          </span>
-          <span>
-            <span className="text-muted-foreground">15:32</span> Waiting on DB creds{" "}
-            <span className="text-blocker-soft-foreground">!blocker</span>
-          </span>
+        <div className="flex flex-wrap gap-7 text-[13px] text-muted-foreground">
+          {["One line per task", "GitHub and Jira import", "Ready to paste into Slack"].map((t) => (
+            <span key={t} className="flex items-center gap-2">
+              <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+              {t}
+            </span>
+          ))}
         </div>
       </div>
 
       <div className="flex items-center justify-center px-4 py-10">
-        <div className="flex w-full max-w-90 flex-col gap-4">
-          <div className="mb-6 flex items-center gap-2.5 md:hidden">
-            <LogoMark size={28} className="rounded-[7px]" />
-            <span className="text-[17px] font-semibold">Worklog</span>
+        <div className="flex w-full max-w-[420px] flex-col gap-4 rounded-3xl glass p-6 shadow-lift sm:p-8">
+          <div className="mb-4 flex items-center gap-2.5 md:hidden">
+            <LogoMark size={28} />
+            <span className="font-display text-lg font-bold">Worklog</span>
           </div>
           <div className="mb-2 flex flex-col gap-1.5">
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em]">
+            <h1 className="font-display text-[32px] leading-tight font-semibold tracking-[-0.025em]">
               {params.sent ? "Check your email" : "Sign in"}
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -117,7 +143,7 @@ export default async function LoginPage({
           {error ? (
             <p
               role="alert"
-              className="rounded-lg bg-blocker-soft px-3 py-2 text-[13px] text-blocker-soft-foreground"
+              className="rounded-xl border border-blocker-border bg-blocker-soft px-3.5 py-2.5 text-[13px] text-blocker-soft-foreground"
             >
               {error}
             </p>
@@ -151,7 +177,7 @@ export default async function LoginPage({
                   ) : null}
                   <form action={signInWithEmail} className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="email" className="text-xs font-medium text-subtle-foreground">
+                      <label htmlFor="email" className="eyebrow">
                         Work email
                       </label>
                       <input
@@ -161,12 +187,12 @@ export default async function LoginPage({
                         required
                         autoComplete="email"
                         placeholder="you@company.com"
-                        className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary-ring"
+                        className={`h-12 w-full ${fieldClass}`}
                       />
                     </div>
                     <SubmitButton
                       pendingLabel="Sending…"
-                      className="flex h-11 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+                      className="flex h-12 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-glow transition-colors hover:bg-primary-hover"
                     >
                       Email me a sign-in link
                     </SubmitButton>
@@ -198,15 +224,15 @@ export default async function LoginPage({
                     type="email"
                     aria-label="Test email"
                     defaultValue="e2e@worklog.test"
-                    className="h-9 rounded-lg border border-border bg-surface px-3 text-sm"
+                    className={`h-10 ${fieldClass}`}
                   />
                   <input
                     name="secret"
                     type="password"
                     aria-label="Test secret"
-                    className="h-9 rounded-lg border border-border bg-surface px-3 text-sm"
+                    className={`h-10 ${fieldClass}`}
                   />
-                  <SubmitButton className="h-9 rounded-lg border border-border bg-surface text-sm hover:bg-hover">
+                  <SubmitButton className="h-10 rounded-xl border border-border-strong bg-surface text-sm font-medium hover:bg-hover">
                     Test sign in
                   </SubmitButton>
                 </form>

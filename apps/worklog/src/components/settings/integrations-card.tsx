@@ -93,15 +93,28 @@ function IntegrationRow({
   return (
     <Row>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border-strong bg-hover">
           <Icon className="size-[18px] text-subtle-foreground" strokeWidth={1.75} aria-hidden />
         </span>
-        <RowLabel title={name} description={description} />
+        <RowLabel
+          title={
+            <span className="flex items-center gap-2">
+              {name}
+              {status && !status.lastError ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-pr-open">
+                  <span aria-hidden className="size-1.5 rounded-full bg-pr-open" />
+                  Connected
+                </span>
+              ) : null}
+            </span>
+          }
+          description={description}
+        />
       </div>
       <div className="flex shrink-0 gap-2">
         {status ? (
           <>
-            <Button size="sm" className="h-[34px]" disabled={syncing} onClick={backfill}>
+            <Button size="sm" disabled={syncing} onClick={backfill}>
               <RefreshCw
                 className={cn("size-[15px]", syncing && "animate-spin")}
                 strokeWidth={1.75}
@@ -165,7 +178,7 @@ function ConnectDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={label === "Connect" ? "primary" : "ghost"} size="sm" className="h-[34px]">
+        <Button variant={label === "Connect" ? "primary" : "ghost"} size="sm">
           {label}
         </Button>
       </DialogTrigger>
@@ -207,7 +220,7 @@ function ConnectDialog({
 }
 
 const field =
-  "h-10 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-3 focus:ring-primary-ring";
+  "h-11 rounded-xl border border-border-strong bg-hover px-3.5 text-sm text-foreground outline-none focus:border-primary focus:ring-3 focus:ring-primary-ring";
 const fieldLabel = "flex flex-col gap-1.5 text-xs font-medium text-subtle-foreground";
 
 function HelpLink({ href, children }: { href: string; children: React.ReactNode }) {
@@ -216,7 +229,7 @@ function HelpLink({ href, children }: { href: string; children: React.ReactNode 
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 font-medium text-primary hover:text-primary-hover"
+      className="inline-flex items-center gap-1 font-medium text-link hover:text-link-hover"
     >
       {children}
       <ExternalLink className="size-3" aria-hidden />
@@ -298,9 +311,7 @@ function DisconnectButton({ provider }: { provider: IntegrationProviderId }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button size="sm" className="h-[34px]">
-          Disconnect
-        </Button>
+        <Button size="sm">Disconnect</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle>Disconnect {name}?</AlertDialogTitle>

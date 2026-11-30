@@ -3,24 +3,26 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[13px] transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-[13px] transition-[color,background-color,border-color,box-shadow] disabled:pointer-events-none disabled:opacity-45 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-primary font-medium text-primary-foreground hover:bg-primary-hover",
-        ghost: "border border-border bg-surface text-foreground hover:bg-hover",
+        primary:
+          "bg-primary font-semibold text-primary-foreground shadow-glow hover:bg-primary-hover",
+        ghost:
+          "border border-border-strong bg-surface font-medium text-foreground backdrop-blur-xl hover:bg-hover",
         soft: "border border-primary-soft-border bg-primary-soft text-primary-soft-foreground",
         icon: "text-muted-foreground hover:bg-hover hover:text-foreground",
         danger:
-          "border border-blocker-border bg-surface font-medium text-blocker-soft-foreground hover:bg-blocker-soft",
-        destructive: "bg-blocker font-medium text-white hover:opacity-90 dark:text-[#1c1917]",
-        link: "h-auto px-0 font-medium text-primary hover:text-primary-hover",
+          "border border-blocker-border bg-transparent font-medium text-blocker-soft-foreground hover:bg-blocker-soft",
+        destructive: "bg-blocker font-semibold text-white hover:opacity-90 dark:text-[#1a0710]",
+        link: "h-auto px-0 font-medium text-link hover:text-link-hover",
       },
       size: {
-        sm: "h-8 px-3",
-        md: "h-9 px-3.5 text-sm",
-        lg: "h-11 px-4 text-sm font-medium",
-        icon: "size-8 rounded-md p-0",
+        sm: "h-9 px-3.5",
+        md: "h-10 px-4 text-sm",
+        lg: "h-12 rounded-xl px-5 text-[15px]",
+        icon: "size-9 rounded-[10px] p-0",
         "icon-lg": "size-11 p-0",
       },
     },

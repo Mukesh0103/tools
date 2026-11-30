@@ -42,6 +42,25 @@ export async function countEntriesInRange(userId: string, range: DateRange): Pro
   return row?.n ?? 0;
 }
 
+/** How many entries each day in the range holds. Days with none are left out. */
+export async function countEntriesByDay(
+  userId: string,
+  range: DateRange,
+): Promise<Record<ISODate, number>> {
+  const rows = await getDb()
+    .select({ date: entries.entryDate, n: count() })
+    .from(entries)
+    .where(
+      and(
+        eq(entries.userId, userId),
+        gte(entries.entryDate, range.start),
+        lte(entries.entryDate, range.end),
+      ),
+    )
+    .groupBy(entries.entryDate);
+  return Object.fromEntries(rows.map((r) => [r.date, r.n]));
+}
+
 export async function hasEntriesOn(userId: string, date: ISODate): Promise<boolean> {
   return (await countEntriesInRange(userId, { start: date, end: date })) > 0;
 }

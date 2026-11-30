@@ -77,11 +77,18 @@ export function SettingsForm({
   }, [JSON.stringify(values)]);
 
   return (
-    <div className="flex w-full max-w-[720px] flex-col gap-[22px] px-5 pt-12 pb-10 md:px-0">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] md:text-[28px]">Settings</h1>
+    <div className="flex w-full max-w-[800px] flex-col gap-7 px-5 pt-12 pb-10 md:px-10">
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <span className="eyebrow">Changes save as you go</span>
+          <h1 className="font-display text-[40px] leading-none font-semibold tracking-[-0.03em] md:text-[52px]">
+            Settings
+          </h1>
+        </div>
         <span
-          className="flex items-center gap-1 text-xs text-muted-foreground"
+          className={`flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ${
+            status === "saved" ? "bg-primary-soft text-link" : "text-muted-foreground"
+          }`}
           role="status"
           aria-live="polite"
         >
@@ -89,7 +96,7 @@ export function SettingsForm({
             "Saving…"
           ) : status === "saved" ? (
             <>
-              <Check className="size-3.5 text-primary" strokeWidth={2.25} aria-hidden /> Saved
+              <Check className="size-3.5" strokeWidth={2.5} aria-hidden /> Saved
             </>
           ) : null}
         </span>
@@ -100,10 +107,10 @@ export function SettingsForm({
           <div className="flex items-center gap-3">
             <Avatar
               user={{ name: account.name, initial: account.initial, timezone: "" }}
-              size={36}
+              size={44}
             />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-medium">{account.name}</span>
+              <span className="text-sm font-semibold">{account.name}</span>
               <span className="truncate text-xs text-muted-foreground">
                 Signed in with {account.method}
                 {account.email ? ` · ${account.email}` : ""}
@@ -111,7 +118,7 @@ export function SettingsForm({
             </div>
           </div>
           <form action={signOutAction}>
-            <Button type="submit" size="sm" className="h-[34px]">
+            <Button type="submit" size="sm">
               <LogOut className="size-[15px]" strokeWidth={1.75} aria-hidden />
               Sign out
             </Button>
@@ -130,7 +137,7 @@ export function SettingsForm({
             <select
               id="tz"
               {...form.register("timezone")}
-              className="h-9 w-full appearance-none rounded-lg border border-border bg-surface pr-8 pl-2.5 text-[13px]"
+              className="h-10 w-full appearance-none rounded-[10px] border border-border-strong bg-hover pr-8 pl-3 text-[13px] text-foreground [&>option]:bg-surface-solid"
             >
               {timeZones.map((z) => (
                 <option key={z.value} value={z.value}>
@@ -165,7 +172,7 @@ export function SettingsForm({
                 }
               }}
               aria-invalid={Boolean(form.formState.errors.reminderTime)}
-              className="h-9 w-[116px] cursor-pointer rounded-lg border border-border bg-surface px-2.5 text-[13px]"
+              className="h-10 w-[116px] cursor-pointer rounded-[10px] border border-border-strong bg-hover px-3 font-mono text-[13px] text-foreground"
             />
             <Controller
               control={form.control}
@@ -254,13 +261,13 @@ export function SettingsForm({
             description="Everything you’ve logged, with dates and blockers"
           />
           <div className="flex gap-2">
-            <Button asChild size="sm" className="h-[34px]">
+            <Button asChild size="sm">
               <a href="/api/export?format=md" download>
                 <Download className="size-[15px]" strokeWidth={1.75} aria-hidden />
                 Markdown
               </a>
             </Button>
-            <Button asChild size="sm" className="h-[34px]">
+            <Button asChild size="sm">
               <a href="/api/export?format=csv" download>
                 <Download className="size-[15px]" strokeWidth={1.75} aria-hidden />
                 CSV
@@ -286,7 +293,7 @@ function DeleteAccount() {
   return (
     <AlertDialog onOpenChange={() => setConfirm("")}>
       <AlertDialogTrigger asChild>
-        <Button variant="danger" size="sm" className="h-[34px]">
+        <Button variant="danger" size="sm">
           Delete account
         </Button>
       </AlertDialogTrigger>
@@ -302,7 +309,7 @@ function DeleteAccount() {
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             autoComplete="off"
-            className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-blocker focus:ring-3 focus:ring-blocker-ring"
+            className="h-11 rounded-xl border border-border-strong bg-hover px-3.5 text-sm text-foreground outline-none focus:border-blocker focus:ring-3 focus:ring-blocker-ring"
           />
         </label>
         <div className="flex justify-end gap-2">

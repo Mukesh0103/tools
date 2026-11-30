@@ -5,7 +5,7 @@ export function BlockerBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md bg-blocker-soft px-[7px] text-xs leading-5 font-medium text-blocker-soft-foreground",
+        "inline-flex items-center gap-1 rounded-full border border-blocker-border bg-blocker-soft px-2 text-xs leading-5 font-medium text-blocker-soft-foreground",
         className,
       )}
     >
