@@ -38,10 +38,12 @@
   --blocker-soft-foreground: #a3305a;
   --blocker-ring: rgb(194 65 107 / 0.14);
 
-  /* Pull request status words on imported entries (AA on every surface) */
+  /* Status words on imported entries, one pattern for every source (AA on every surface) */
   --pr-open: #047857;
   --pr-merged: #6d28d9;
   --pr-closed: #b91c1c;
+  --pr-reviewed: #a65208;
+  --pr-approved: #2b59c3;
 
   --inverse: #0b1324;
   --inverse-foreground: #eaf2ff;
@@ -94,6 +96,8 @@
   --pr-open: #6ee7b7;
   --pr-merged: #c4b5fd;
   --pr-closed: #fca5a5;
+  --pr-reviewed: #f8b98a;
+  --pr-approved: #9ab8f5;
 
   --inverse: #eaf2ff;
   --inverse-foreground: #0b1324;
@@ -143,6 +147,8 @@
   --color-pr-open: var(--pr-open);
   --color-pr-merged: var(--pr-merged);
   --color-pr-closed: var(--pr-closed);
+  --color-pr-reviewed: var(--pr-reviewed);
+  --color-pr-approved: var(--pr-approved);
 
   --color-inverse: var(--inverse);
   --color-inverse-foreground: var(--inverse-foreground);

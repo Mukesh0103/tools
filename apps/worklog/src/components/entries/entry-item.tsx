@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { BlockerBadge, ResolvedBadge } from "@/components/ui/chips";
 import { Button } from "@/components/ui/button";
 import type { EntryView } from "@/lib/entry-view";
-import { splitStatus, type LineStatus } from "@/lib/integrations/pr-line";
+import { statusParts, type StatusTone } from "@/lib/integrations/status-tone";
 import { serializeEntry } from "@/lib/parse-entry";
 import { cn } from "@/lib/utils";
 import { MAX_ENTRY_LENGTH } from "@/lib/validators";
@@ -239,20 +239,26 @@ function Node({ entry, fresh }: { entry: EntryView; fresh?: boolean }) {
   return <span className="relative z-10 grid h-[22px] w-5 place-items-center">{mark}</span>;
 }
 
-const STATUS_COLOURS: Partial<Record<LineStatus, string>> = {
-  Opened: "text-pr-open",
-  Merged: "text-pr-merged",
-  Closed: "text-pr-closed",
+const STATUS_COLOURS: Record<StatusTone, string> = {
+  open: "text-pr-open",
+  reviewed: "text-pr-reviewed",
+  approved: "text-pr-approved",
+  merged: "text-pr-merged",
+  closed: "text-pr-closed",
 };
 
-/** GitHub lines start with a status ("Merged - PAY-7 - Add Okta SSO #128"); pull requests get it in colour. */
+/**
+ * Imported lines carry a status ("Merged - PAY-7 - …", "Moved PAY-7 to Staging: …",
+ * "Published page in …"), shown in its stage's colour (see lib/integrations/status-tone.ts).
+ */
 function EntryText({ entry }: { entry: EntryView }) {
-  const parts = entry.source === "github" ? splitStatus(entry.text) : null;
+  const parts = entry.source === "manual" ? null : statusParts(entry.source, entry.text);
   if (!parts) return <>{entry.text}</>;
   return (
     <>
-      <span className={cn("font-semibold", STATUS_COLOURS[parts.status])}>{parts.status}</span>
-      {parts.rest}
+      {parts.before}
+      <span className={cn("font-semibold", STATUS_COLOURS[parts.tone])}>{parts.word}</span>
+      {parts.after}
     </>
   );
 }
