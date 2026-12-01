@@ -13,15 +13,16 @@ export function DayGroup({
   freshId,
   onUpdate,
   onDelete,
+  onResolve,
 }: {
   date: string;
   today: string;
   entries: EntryView[];
   freshId?: string | null;
-} & Pick<EntryItemProps, "onUpdate" | "onDelete">) {
+} & Pick<EntryItemProps, "onUpdate" | "onDelete" | "onResolve">) {
   const headingId = `day-${date}`;
   const [title, ...rest] = formatDayHeading(date, today).split(" · ");
-  const blockers = entries.filter((e) => e.isBlocker).length;
+  const blockers = entries.filter((e) => e.isBlocker && !e.resolvedAt).length;
   const github = entries.filter((e) => e.source === "github").length;
   const jira = entries.filter((e) => e.source === "jira").length;
   return (
@@ -40,7 +41,7 @@ export function DayGroup({
           <span className={pill}>{pluralize(entries.length, "entry", "entries")}</span>
           {blockers > 0 ? (
             <span className={`${pill} bg-blocker-soft text-blocker-soft-foreground`}>
-              {pluralize(blockers, "blocker")}
+              {pluralize(blockers, "open blocker")}
             </span>
           ) : null}
           {github > 0 ? <span className={`${pill} max-sm:hidden`}>{github} GitHub</span> : null}
@@ -55,6 +56,7 @@ export function DayGroup({
             fresh={entry.id === freshId}
             onUpdate={onUpdate}
             onDelete={onDelete}
+            onResolve={onResolve}
           />
         ))}
       </Rail>

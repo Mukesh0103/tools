@@ -98,13 +98,20 @@ export default async function HistoryPage({
                 className="flex h-full min-h-[168px] flex-col gap-3 rounded-2xl glass p-[18px] transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-lift"
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span
-                    className={cn(
-                      "inline-flex h-[22px] items-center rounded-full px-2.5 font-mono text-[11px] font-semibold tracking-[0.04em] uppercase",
-                      TYPE_STYLE[g.type],
-                    )}
-                  >
-                    {TYPE_LABEL[g.type]}
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "inline-flex h-[22px] items-center rounded-full px-2.5 font-mono text-[11px] font-semibold tracking-[0.04em] uppercase",
+                        TYPE_STYLE[g.type],
+                      )}
+                    >
+                      {TYPE_LABEL[g.type]}
+                    </span>
+                    {g.auto ? (
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        drafted for you
+                      </span>
+                    ) : null}
                   </span>
                   <span className="font-mono text-[11px] text-muted-foreground">
                     {formatInTimeZone(g.createdAt, tz, "dd MMM HH:mm")}

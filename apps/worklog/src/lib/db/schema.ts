@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -88,6 +89,8 @@ export const entries = pgTable(
     externalId: text(),
     /** Link back to the pull request or issue. Null for typed entries. */
     url: text(),
+    /** When a blocker was marked resolved. Null while it's open, and for entries that aren't blockers. */
+    resolvedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -98,6 +101,10 @@ export const entries = pgTable(
     index("entries_user_date_idx").on(t.userId, t.entryDate),
     // NULLs never collide, so typed entries are unaffected.
     uniqueIndex("entries_user_external_idx").on(t.userId, t.externalId),
+    // Today reads open blockers on every load; this keeps that a small index scan.
+    index("entries_open_blockers_idx")
+      .on(t.userId, t.entryDate)
+      .where(sql`${t.isBlocker} and ${t.resolvedAt} is null`),
   ],
 );
 
@@ -154,6 +161,8 @@ export const generations = pgTable(
     rangeStart: date({ mode: "string" }).notNull(),
     rangeEnd: date({ mode: "string" }).notNull(),
     output: text().notNull(),
+    /** Drafted by the morning auto-standup rather than from the Generate page. */
+    auto: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("generations_user_created_idx").on(t.userId, t.createdAt)],
@@ -172,6 +181,15 @@ export const settings = pgTable("settings", {
   standupFormat: standupFormat().notNull().default("ytb"),
   /** Summarise imported pull requests with Claude. Only used when ANTHROPIC_API_KEY is set. */
   aiSummaries: boolean().notNull().default(true),
+  /** Draft the standup on its own each weekday at `autoStandupTime` (local), and save it to History. */
+  autoStandupEnabled: boolean().notNull().default(false),
+  autoStandupTime: time().notNull().default("09:00:00"),
+  /** Local date the auto-standup last ran, so it runs once a day. */
+  lastAutoStandupOn: date({ mode: "string" }),
+  /** Slack incoming webhook the auto-standup is posted to, encrypted like integration tokens. */
+  slackWebhook: text(),
+  /** Why the last Slack post failed. Cleared on the next success. */
+  slackLastError: text(),
 });
 
 export type User = typeof users.$inferSelect;

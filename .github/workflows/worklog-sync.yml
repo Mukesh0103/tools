@@ -1,4 +1,4 @@
-name: worklog · Hourly sync
+name: worklog · Hourly sync and standups
 
 on:
   schedule:
@@ -21,3 +21,11 @@ jobs:
           curl --fail-with-body --silent --show-error --max-time 60 \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             "${APP_URL%/}/api/cron/sync"
+
+      - name: Draft morning standups
+        # Standups are still worth writing when an import failed.
+        if: ${{ !cancelled() }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL%/}/api/cron/standup"

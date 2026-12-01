@@ -1,5 +1,11 @@
 import { currentUserId } from "@/lib/auth";
-import { formatShortDate, resolveTimeZone, timeInZone } from "@/lib/dates";
+import {
+  formatDayMonth,
+  formatShortDate,
+  resolveTimeZone,
+  timeInZone,
+  todayInZone,
+} from "@/lib/dates";
 import { listAllEntries } from "@/lib/db/queries/entries";
 import { getUserWithSettings } from "@/lib/db/queries/users";
 import { serializeEntry } from "@/lib/parse-entry";
@@ -24,7 +30,7 @@ export async function GET(request: Request) {
 
   let body: string;
   if (format === "csv") {
-    const header = ["date", "time", "text", "blocker", "source", "url", "created_at"]
+    const header = ["date", "time", "text", "blocker", "source", "url", "created_at", "resolved_at"]
       .map(csvCell)
       .join(",");
     const lines = rows.map((e) =>
@@ -36,6 +42,7 @@ export async function GET(request: Request) {
         e.source,
         e.url ?? "",
         e.createdAt.toISOString(),
+        e.resolvedAt?.toISOString() ?? "",
       ]
         .map(csvCell)
         .join(","),
@@ -54,7 +61,10 @@ export async function GET(request: Request) {
         out.push("", `## ${formatShortDate(day)} (${day})`, "");
       }
       const link = e.url ? ` (${e.url})` : "";
-      out.push(`- ${timeInZone(e.createdAt, tz)} ${serializeEntry(e)}${link}`);
+      const resolved = e.resolvedAt
+        ? ` (resolved ${formatDayMonth(todayInZone(tz, e.resolvedAt))})`
+        : "";
+      out.push(`- ${timeInZone(e.createdAt, tz)} ${serializeEntry(e)}${resolved}${link}`);
     }
     body = `${out.join("\n")}\n`;
   }

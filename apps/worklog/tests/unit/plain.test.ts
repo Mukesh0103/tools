@@ -89,3 +89,103 @@ describe("plain weekly and appraisal", () => {
     expect(text).not.toContain("Waiting on staging DB credentials");
   });
 });
+
+describe("blockers over time", () => {
+  const range = { start: "2026-09-28", end: "2026-09-29" };
+  const standup = (entries: OutputInput["entries"], format: OutputInput["format"] = "ytb") =>
+    buildOutput("standup", { entries, range, format });
+
+  it("carries an open blocker from before the range, saying since when", () => {
+    const text = standup([
+      { date: "2026-09-24", text: "Waiting on DB creds", isBlocker: true, resolvedOn: null },
+      { date: "2026-09-29", text: "Shipped CSV export", isBlocker: false },
+    ]);
+    expect(text).toContain("**Blockers**\n– Waiting on DB creds (since 24 Sep)");
+    expect(text).toContain("**Today**\n– Shipped CSV export");
+  });
+
+  it("reports a blocker resolved during the range as progress on the day it was resolved", () => {
+    const text = standup([
+      {
+        date: "2026-09-24",
+        text: "Waiting on DB creds",
+        isBlocker: true,
+        resolvedOn: "2026-09-28",
+      },
+      {
+        date: "2026-09-29",
+        text: "Card declined on retry",
+        isBlocker: true,
+        resolvedOn: "2026-09-29",
+      },
+    ]);
+    expect(text).toBe(
+      [
+        "**Yesterday**",
+        "– Waiting on DB creds (unblocked)",
+        "",
+        "**Today**",
+        "– Card declined on retry (unblocked)",
+        "",
+        "**Blockers**",
+        "– None",
+      ].join("\n"),
+    );
+  });
+
+  it("still lists a blocker that was only resolved after the range", () => {
+    const text = standup([
+      {
+        date: "2026-09-28",
+        text: "Waiting on DB creds",
+        isBlocker: true,
+        resolvedOn: "2026-10-02",
+      },
+    ]);
+    expect(text).toContain("**Blockers**\n– Waiting on DB creds");
+    expect(text).not.toContain("unblocked");
+  });
+
+  it("leaves out a blocker resolved before the range began", () => {
+    const text = standup([
+      { date: "2026-09-20", text: "Old blocker", isBlocker: true, resolvedOn: "2026-09-22" },
+      { date: "2026-09-29", text: "Shipped CSV export", isBlocker: false },
+    ]);
+    expect(text).not.toContain("Old blocker");
+  });
+
+  it("works in the bullets and paragraph formats too", () => {
+    const entries = [
+      { date: "2026-09-25", text: "Waiting on DB creds", isBlocker: true },
+      { date: "2026-09-29", text: "Card declined", isBlocker: true, resolvedOn: "2026-09-29" },
+    ];
+    expect(standup(entries, "bullets")).toBe(
+      ["– Today: Card declined (unblocked)", "– Blocker: Waiting on DB creds (since 25 Sep)"].join(
+        "\n",
+      ),
+    );
+    expect(standup(entries, "paragraph")).toBe(
+      "Today: Card declined (unblocked). Blocked on: Waiting on DB creds (since 25 Sep).",
+    );
+  });
+
+  it("says in a weekly summary how long a blocker lasted", () => {
+    const text = buildOutput("weekly", {
+      entries: [
+        {
+          date: "2026-09-23",
+          text: "Waiting on DB creds",
+          isBlocker: true,
+          resolvedOn: "2026-09-25",
+        },
+        { date: "2026-09-24", text: "Flaky CI", isBlocker: true, resolvedOn: "2026-09-24" },
+        { date: "2026-09-25", text: "Still blocked", isBlocker: true, resolvedOn: null },
+      ],
+      range: { start: "2026-09-23", end: "2026-09-29" },
+      format: "ytb",
+    });
+    expect(text).toContain("– Blocked: Waiting on DB creds (unblocked after 2 days)");
+    expect(text).toContain("– Blocked: Flaky CI (unblocked the same day)");
+    expect(text.endsWith("– Blocked: Still blocked")).toBe(true);
+  });
+});

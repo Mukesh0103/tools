@@ -23,6 +23,9 @@ import { settingsSchema, type SettingsInput } from "@/lib/validators";
 import { deleteAccount, saveSettings, signOutAction } from "@/server/actions/settings";
 import { IntegrationsCard } from "./integrations-card";
 import { Card, Row, RowLabel } from "./layout";
+import { SlackRow, type SlackStatus } from "./slack-row";
+
+const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
 
 type Account = { name: string; email: string; initial: string; method: string };
 
@@ -32,6 +35,7 @@ export function SettingsForm({
   defaults,
   integrations,
   aiAvailable,
+  slack,
 }: {
   account: Account;
   timeZones: { value: string; label: string }[];
@@ -39,6 +43,8 @@ export function SettingsForm({
   integrations: IntegrationStatus[];
   /** True when the server has ANTHROPIC_API_KEY, so pull requests can be summarised. */
   aiAvailable: boolean;
+  /** Whether a Slack webhook is saved. The URL itself stays on the server. */
+  slack: SlackStatus;
 }) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -216,7 +222,7 @@ export function SettingsForm({
           <Segmented
             size="sm"
             labelledBy="th-l"
-            value={mounted ? ((theme as "system" | "light" | "dark") ?? "system") : "system"}
+            value={mounted ? ((theme as "system" | "light" | "dark") ?? "dark") : "dark"}
             onChange={setTheme}
             options={[
               { value: "system", label: "System" },
@@ -225,6 +231,48 @@ export function SettingsForm({
             ]}
           />
         </Row>
+      </Card>
+
+      <Card title="Morning standup">
+        <Row>
+          <RowLabel
+            htmlFor="auto-time"
+            title="Draft my standup each weekday"
+            description="At this time Worklog imports your GitHub and Jira activity, writes the standup and saves it to History, ready to copy from Today"
+          />
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <select
+                id="auto-time"
+                {...form.register("autoStandupTime")}
+                className="h-10 w-[104px] appearance-none rounded-[10px] border border-border-strong bg-hover pr-8 pl-3 font-mono text-[13px] text-foreground [&>option]:bg-surface-solid"
+              >
+                {HOURS.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+            </div>
+            <Controller
+              control={form.control}
+              name="autoStandupEnabled"
+              render={({ field }) => (
+                <Switch
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                  aria-label={field.value ? "Morning standup on" : "Morning standup off"}
+                />
+              )}
+            />
+          </div>
+        </Row>
+        {values.autoStandupEnabled || slack.connected ? <SlackRow status={slack} /> : null}
       </Card>
 
       <IntegrationsCard

@@ -9,7 +9,9 @@ export type AnalyticsEvent =
   | "generation_completed"
   | "generation_failed"
   | "output_copied"
-  | "plain_format_used";
+  | "plain_format_used"
+  | "blocker_resolved"
+  | "blocker_reopened";
 
 let client: PostHog | null = null;
 

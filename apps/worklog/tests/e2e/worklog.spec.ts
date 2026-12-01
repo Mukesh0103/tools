@@ -1,23 +1,18 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { logEntry, signInAsNewUser } from "./helpers";
 
-async function logEntry(page: Page, text: string) {
-  const input = page.getByRole("textbox", { name: "New entry" });
-  await input.fill(text);
-  await input.press("Enter");
-  await expect(input).toHaveValue("");
-  // The row shows up optimistically. Wait for "Saved", which only appears once the
-  // server confirms, so a reload right after can't beat the insert.
-  const row = page.locator("[data-entry-id]").filter({ hasText: text.replace(/\s*!blocker$/, "") });
-  await expect(row.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-}
-
-test.describe.configure({ mode: "serial" });
+// Every test signs in as its own new account, so tests don't share data and a
+// retry starts clean.
+test.beforeEach(async ({ page }) => {
+  await signInAsNewUser(page);
+});
 
 test("log three entries, generate a standup, and copy it", async ({ page }) => {
   await page.goto("/today");
   const input = page.getByRole("textbox", { name: "New entry" });
   await expect(input).toBeFocused();
-  await expect(page.getByText("flags a blocker")).toBeVisible();
+  // Scoped to main: while the page streams in, a hidden copy can sit outside it for a moment.
+  await expect(page.getByRole("main").getByText("flags a blocker")).toBeVisible();
 
   await logEntry(page, "Fixed pagination bug in the invoices API");
   await logEntry(page, "Sprint planning, picked up three tickets");
@@ -118,6 +113,10 @@ test("connecting an integration checks the details before saving", async ({ page
 });
 
 test("search, filter, edit and delete with undo on the timeline", async ({ page }) => {
+  await logEntry(page, "Fixed pagination bug in the invoices API");
+  await logEntry(page, "Sprint planning, picked up three tickets");
+  await logEntry(page, "Waiting on staging DB credentials !blocker");
+
   await page.goto("/timeline");
   await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
 
@@ -173,4 +172,69 @@ test("an empty range shows the empty state", async ({ page }) => {
   await page.getByRole("button", { name: /^Generate/ }).click();
   await expect(page.getByText(/^No entries from/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Log an entry" })).toBeVisible();
+});
+
+test("a blocker stays open across days until it's resolved", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "Change day" });
+  await nav.getByRole("link", { name: "Previous day" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yesterday");
+  await logEntry(page, "Waiting on API keys from the payments team !blocker");
+
+  await nav.getByRole("link", { name: "Today" }).click();
+  const open = page.getByRole("region", { name: "1 open blocker" });
+  await expect(
+    open.getByText("Waiting on API keys from the payments team", { exact: true }),
+  ).toBeVisible();
+  await expect(open.getByText("since yesterday")).toBeVisible();
+
+  // An open blocker is in the standup even with nothing logged today.
+  await page.goto("/generate?type=standup");
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
+  const output = page.getByRole("textbox", { name: "Generated standup update, editable" });
+  await expect(output).toContainText("Waiting on API keys from the payments team");
+  await expect(output).not.toContainText("(unblocked)");
+
+  await page.goto("/today");
+  await open.getByRole("button", { name: /^Resolve/ }).click();
+  await expect(page.getByText("Blocker resolved")).toBeVisible();
+  await expect(open).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("region", { name: /open blocker/ })).toHaveCount(0);
+
+  await page.goto("/timeline");
+  const row = page.locator("[data-entry-id]").filter({ hasText: "Waiting on API keys" });
+  await expect(row.getByText("Resolved", { exact: true })).toBeVisible();
+
+  // Once resolved it reads as progress, under Today.
+  await page.goto("/generate?type=standup");
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
+  await expect(output).toContainText("Waiting on API keys from the payments team (unblocked)");
+  await expect(output).toContainText("None");
+});
+
+test("the morning standup is drafted on its own and ready to copy", async ({ page }) => {
+  const day = new Date().getUTCDay();
+  test.skip(day === 0 || day === 6, "The auto-standup only runs on weekdays.");
+
+  await page.goto("/settings");
+  const card = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Morning standup" }),
+  });
+  await card.getByLabel("Draft my standup each weekday").selectOption("00:00");
+  await card.getByRole("switch", { name: "Morning standup off" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Add webhook" })).toBeVisible();
+
+  await page.goto("/today");
+  await logEntry(page, "Shipped the invoices export");
+  await page.reload();
+  const aside = page.getByRole("complementary", { name: "Day at a glance" });
+  await expect(aside.getByText(/^Drafted for you at \d{2}:\d{2}$/)).toBeVisible();
+  await aside.getByRole("button", { name: "Copy standup" }).click();
+  await expect(page.getByText("Standup copied to clipboard")).toBeVisible();
+
+  await page.goto("/history");
+  await expect(
+    page.getByRole("listitem").getByRole("link", { name: /^Standup.*drafted for you/ }),
+  ).toBeVisible();
 });

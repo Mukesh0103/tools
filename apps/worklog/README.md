@@ -3,6 +3,8 @@
 Log one line per task. Worklog turns those lines into a **standup**, a **weekly summary** or **appraisal notes**, built from your entries in an editable box you can copy straight to Slack.
 
 - **Logging takes under five seconds.** The input is focused on load, Enter saves, `!blocker` flags a blocker.
+- **Blockers follow you until they're resolved.** An open blocker stays on Today and in every standup until you mark it resolved, and then shows up as progress.
+- **Your standup can write itself.** Switch on the morning standup and it's drafted each weekday at the time you pick, saved to History, and optionally posted to Slack.
 - **Keyboard-first.** `N` focuses the input, `/` searches the timeline, `G` then `W`/`A` generates a weekly summary or appraisal notes, and `⌘/Ctrl C` copies the output.
 - **Calm, dense and mobile-ready.** Every screen works at 375 px, in light and dark.
 - **Output is editable.** Generated text lands in an editable box. Your edits are what gets copied and saved.
@@ -15,7 +17,7 @@ nvm use                                  # Node 22.22+
 corepack enable && pnpm install          # from the repo root
 cd apps/worklog
 cp .env.example .env.local               # then set AUTH_SECRET: openssl rand -base64 33
-pnpm db:up                               # Postgres 17 in Docker (needs Docker Compose)
+pnpm db:up                               # Postgres 17 in Docker
 pnpm db:migrate
 pnpm dev                                 # http://localhost:3000
 ```
@@ -25,12 +27,7 @@ pnpm dev                                 # http://localhost:3000
 - **Sign-in:** enter any email on the login page. The magic link is printed in the terminal running `pnpm dev`.
 - **Generation:** needs no keys. Outputs are built straight from your entries.
 
-Without Docker Compose, start Postgres by hand:
-
-```bash
-docker run -d --name worklog-db -e POSTGRES_USER=worklog -e POSTGRES_PASSWORD=worklog \
-  -e POSTGRES_DB=worklog -p 5432:5432 postgres:17-alpine
-```
+`pnpm db:up` (`scripts/db-up.sh`) uses Docker Compose when it's installed. Without Compose it starts, or creates, a plain `worklog-db` container with the same settings and waits until Postgres is ready. Any Postgres 17 works too: point `DATABASE_URL` at it.
 
 ## Scripts
 
@@ -59,7 +56,7 @@ See [`.env.example`](.env.example) for every variable. Each integration switches
 | `AUTH_GITHUB_ID` / `_SECRET`           | "Continue with GitHub"                  | Button hidden                                                |
 | `AUTH_GOOGLE_ID` / `_SECRET`           | "Continue with Google"                  | Button hidden                                                |
 | `RESEND_API_KEY` + `EMAIL_FROM`        | Email sign-in (magic links)             | Dev: link printed to the console. Prod: email sign-in hidden |
-| `CRON_SECRET`                          | `/api/cron/sync`                        | Endpoint returns 401                                         |
+| `CRON_SECRET`                          | `/api/cron/sync`, `/api/cron/standup`   | Endpoints return 401                                         |
 | `ANTHROPIC_API_KEY`                    | AI summaries of imported pull requests  | The pull request title is used (prefix like `feat:` removed) |
 | `ANTHROPIC_MODEL`                      | Picking the summary model               | `claude-opus-5-5`                                            |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Error monitoring                        | Off                                                          |
@@ -92,6 +89,7 @@ src/
 │       ├── sync/                # imports the signed-in user's GitHub + Jira activity
 │       ├── auth/[...nextauth]/  # Auth.js
 │       ├── cron/sync/           # hourly import for everyone connected
+│       ├── cron/standup/        # hourly: writes morning standups that are due
 │       └── export/              # Markdown / CSV download
 ├── components/                  # ui/ primitives, entries/, generate/, settings/, app/ shell
 ├── lib/
@@ -101,7 +99,9 @@ src/
 │   ├── auth.ts                  # Auth.js config, only providers whose keys are set
 │   ├── dates.ts                 # time-zone-aware ranges and labels
 │   ├── parse-entry.ts           # !blocker flag
-│   ├── reminder.ts              # when the daily reminder is due
+│   ├── reminder.ts              # when the daily reminder and the morning standup are due
+│   ├── slack.ts                 # posts to a Slack incoming webhook
+│   ├── standup.ts               # builds a standup, and the morning auto-standup
 │   └── validators.ts            # Zod schemas shared by client and server
 ├── server/actions/              # entries, settings, integrations, auth
 └── styles/globals.css           # design tokens (light + dark) as CSS variables
@@ -137,6 +137,12 @@ Every generator writes one text shape: `**Heading**` lines and `– ` bullets. T
 
 **Optimistic UI.** Saving an entry clears the input straight away and shows the row immediately. If the save fails, the row goes away, the text comes back into the input, and a Retry appears. Deletes show an **Undo** toast, which restores the entry with its original id and timestamp.
 
+**Blockers.** A line with `!blocker` stays open until you resolve it: with **Resolve** on Today's "open blockers" card, or the ✓ on its row in the Timeline (↺ reopens it). Today lists open blockers from earlier days above your entries. Resolving sets `entries.resolved_at`, and an edit that drops `!blocker` clears it. A standup lists every blocker still open at the end of its range, including older ones, with "(since 24 Sep)". A blocker resolved during the range moves to the day it was resolved, as "(unblocked)". Weekly summaries say how long each blocker lasted. Exports include the resolved date.
+
+**Morning standup.** Switch on **Settings → Morning standup** and pick an hour. On weekdays, once that hour passes in your zone, Worklog imports your GitHub and Jira activity, writes the standup in your default format, and saves it to History. Today then shows "Your standup is ready" with **Copy standup**. It runs from `/api/cron/standup` (hourly, alongside the sync), or when you open Today first, whichever comes first. A claim on `settings.last_auto_standup_on` makes sure it's written once a day. If nothing's logged yet, it tries again on the next run. The draft is a snapshot: lines logged afterwards need **Open** and then **Generate** again.
+
+Add a Slack [incoming webhook](https://api.slack.com/messaging/webhooks) and each morning's standup is also posted to that channel, in Slack's formatting. The URL must be `https://hooks.slack.com/services/…`. Saving it posts a short hello to check it works. It's stored encrypted, like integration tokens, and never sent to the browser. If a post fails, the draft is still saved, and Settings shows why.
+
 **Daily reminder.** With the reminder on in Settings, a snackbar appears at the top right of every page once your reminder time passes and nothing is logged for today, with a short chime (once a day, synthesised in `lib/chime.ts`). Browsers only allow sound after you've clicked or typed in the tab, so a tab you've just opened shows it silently. Imported pull requests and issue moves count as logged. It doesn't time out. Saving an entry for today closes it. Closing it with × keeps it closed until the next day, on every device, because the date is saved in `settings.last_reminded_on`. It only shows while Worklog is open, and nothing is emailed.
 
 ## Deploying (Vercel + Neon)
@@ -145,9 +151,12 @@ Every generator writes one text shape: `**Heading**` lines and `– ` bullets. T
 2. **Vercel.** Import the repo and set **Root Directory** to `apps/worklog`. `vercel.json` runs `pnpm db:migrate && pnpm build`, so every deploy migrates its own database.
 3. **Env vars.** Add the variables from the table above. At minimum, `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` and at least one sign-in method.
 4. **Resend (optional).** For email sign-in, verify your sending domain, then set `RESEND_API_KEY` and an `EMAIL_FROM` address on that domain. Without them, production offers GitHub and Google only.
-5. **Hourly sync.** `.github/workflows/worklog-sync.yml` calls `/api/cron/sync` every hour, because Vercel Hobby only allows daily crons. Set the repo variable `WORKLOG_APP_URL` and the secret `WORKLOG_CRON_SECRET` (the same value as `CRON_SECRET`). On Vercel Pro you can use Vercel Cron instead by adding this to `vercel.json`:
+5. **Hourly jobs.** `.github/workflows/worklog-sync.yml` calls `/api/cron/sync` and then `/api/cron/standup` every hour, because Vercel Hobby only allows daily crons. Set the repo variable `WORKLOG_APP_URL` and the secret `WORKLOG_CRON_SECRET` (the same value as `CRON_SECRET`). On Vercel Pro you can use Vercel Cron instead by adding this to `vercel.json`:
    ```json
-   "crons": [{ "path": "/api/cron/sync", "schedule": "0 * * * *" }]
+   "crons": [
+     { "path": "/api/cron/sync", "schedule": "0 * * * *" },
+     { "path": "/api/cron/standup", "schedule": "5 * * * *" }
+   ]
    ```
    Vercel Cron sends `Authorization: Bearer $CRON_SECRET` automatically.
 
@@ -157,7 +166,7 @@ Every generator writes one text shape: `**Heading**` lines and `– ` bullets. T
 
 - **Checks:** format, lint, typecheck, then unit and component tests.
 - **Integration:** tests against Postgres via Testcontainers.
-- **E2E:** Playwright + axe against a production build, with a Postgres service container.
+- **E2E:** Playwright + axe against a production build, with a Postgres service container. Each test signs in as a new account (`tests/e2e/helpers.ts`), so tests don't share data and a retry starts clean.
 
 `worklog-e2e-preview.yml` can also run the Playwright suite against each Vercel preview. It's opt-in; see the comments in that file.
 
@@ -174,6 +183,6 @@ Every generator writes one text shape: `**Heading**` lines and `– ` bullets. T
 - Markdown and CSV export
 - Account deletion
 
-**Since the MVP:** GitHub and Jira import, with optional AI summaries of pull requests.
+**Since the MVP:** GitHub and Jira import, with optional AI summaries of pull requests. Blockers that stay open until resolved. A morning standup that drafts itself and can post to Slack.
 
-**Later:** projects, Slack delivery, team and manager views, grouping imported work by type in weekly summaries (release-please's Features / Bug Fixes sections), and swipe-to-delete on mobile (today it's tap a row, then the delete button).
+**Later:** projects, team and manager views, grouping imported work by type in weekly summaries (release-please's Features / Bug Fixes sections), and swipe-to-delete on mobile (today it's tap a row, then the delete button).

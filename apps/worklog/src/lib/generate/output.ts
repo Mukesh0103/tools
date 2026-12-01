@@ -81,3 +81,20 @@ export function sectionHeadings(text: string): string[] {
     .map((l) => HEADING.exec(l.trim())?.[1])
     .filter((h): h is string => Boolean(h));
 }
+
+/**
+ * Slack's mrkdwn: `*bold*` headings and • bullets. `&`, `<` and `>` are escaped,
+ * so a line can never turn into a mention or a link Slack would expand.
+ */
+export function outputToSlack(text: string): string {
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split("\n")
+    .map((line) => {
+      const heading = HEADING.exec(line.trim());
+      if (heading) return `*${esc(heading[1]!)}*`;
+      return BULLET.test(line) ? `• ${esc(line.replace(BULLET, ""))}` : esc(line);
+    })
+    .join("\n")
+    .trim();
+}

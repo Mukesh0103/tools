@@ -11,6 +11,7 @@ import { parseEntry } from "@/lib/parse-entry";
 import {
   createEntrySchema,
   deleteEntrySchema,
+  resolveBlockerSchema,
   restoreEntrySchema,
   updateEntrySchema,
 } from "@/lib/validators";
@@ -99,4 +100,19 @@ export async function restoreEntry(input: unknown): Promise<ActionResult<EntryVi
     console.error("[restoreEntry]", error);
     return { ok: false, error: "Couldn't restore that entry." };
   }
+}
+
+/** Marks a blocker resolved, or open again. Resolved blockers drop out of later standups. */
+export async function resolveBlocker(input: unknown): Promise<ActionResult<EntryView>> {
+  const userId = await requireUserId();
+  const parsed = resolveBlockerSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid entry" };
+  const row = await q.setBlockerResolved(
+    userId,
+    parsed.data.id,
+    parsed.data.resolved ? new Date() : null,
+  );
+  if (!row) return { ok: false, error: "That blocker no longer exists." };
+  revalidateEntries();
+  return { ok: true, data: toEntryView(row, await userZone(userId)) };
 }
