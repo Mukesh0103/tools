@@ -6,7 +6,13 @@ import { track } from "@/lib/analytics";
 import type { EntryView } from "@/lib/entry-view";
 import { parseEntry } from "@/lib/parse-entry";
 import { announceEntryLogged } from "@/lib/reminder";
-import { createEntry, deleteEntry, restoreEntry, updateEntry } from "@/server/actions/entries";
+import {
+  createEntry,
+  deleteEntry,
+  resolveBlocker,
+  restoreEntry,
+  updateEntry,
+} from "@/server/actions/entries";
 
 type Action =
   | { type: "add"; entry: EntryView }
@@ -59,6 +65,7 @@ export function useEntryMutations(entries: EntryView[]) {
       source: "manual",
       externalId: null,
       url: null,
+      resolvedAt: null,
     };
     return new Promise((resolve) => {
       startTransition(async () => {
@@ -125,5 +132,44 @@ export function useEntryMutations(entries: EntryView[]) {
     });
   }
 
-  return { items, freshId, add, update, remove };
+  function resolve(entry: EntryView, resolved: boolean) {
+    startTransition(async () => {
+      apply({
+        type: "update",
+        entry: { ...entry, resolvedAt: resolved ? new Date().toISOString() : null },
+      });
+      const res = await toggleBlocker(entry, resolved);
+      if (!res.ok) toast.error(res.error);
+    });
+  }
+
+  return { items, freshId, add, update, remove, resolve };
+}
+
+/**
+ * Resolves or reopens a blocker on the server. Resolving offers Undo, since the
+ * button sits where a stray tap can hit it.
+ */
+export async function toggleBlocker(entry: EntryView, resolved: boolean): Promise<SubmitResult> {
+  try {
+    const res = await resolveBlocker({ id: entry.id, resolved });
+    if (!res.ok) return res;
+    track(resolved ? "blocker_resolved" : "blocker_reopened");
+    if (resolved) {
+      toast("Blocker resolved", {
+        description: "It won’t be carried into later standups.",
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void resolveBlocker({ id: entry.id, resolved: false }).then((r) => {
+              if (!r.ok) toast.error(r.error);
+            });
+          },
+        },
+      });
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Couldn't update that blocker." };
+  }
 }

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, lt, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, isNull, lt, lte, or } from "drizzle-orm";
 import type { DateRange, ISODate } from "@/lib/dates";
 import { getDb } from "../client";
 import { entries, type Entry, type NewEntry } from "../schema";
@@ -118,7 +118,8 @@ export async function updateEntry(
 ): Promise<Entry | undefined> {
   const [row] = await getDb()
     .update(entries)
-    .set({ ...values, updatedAt: new Date() })
+    // A line that stops being a blocker has nothing left to resolve.
+    .set({ ...values, ...(values.isBlocker ? {} : { resolvedAt: null }), updatedAt: new Date() })
     .where(and(eq(entries.id, id), eq(entries.userId, userId)))
     .returning();
   return row;
@@ -128,6 +129,64 @@ export async function deleteEntry(userId: string, id: string): Promise<Entry | u
   const [row] = await getDb()
     .delete(entries)
     .where(and(eq(entries.id, id), eq(entries.userId, userId)))
+    .returning();
+  return row;
+}
+
+/** Blockers nobody has resolved yet, oldest first. `before` leaves out that day and later. */
+export async function listOpenBlockers(
+  userId: string,
+  opts: { before?: ISODate; limit?: number } = {},
+): Promise<Entry[]> {
+  return getDb()
+    .select()
+    .from(entries)
+    .where(
+      and(
+        eq(entries.userId, userId),
+        eq(entries.isBlocker, true),
+        isNull(entries.resolvedAt),
+        opts.before ? lt(entries.entryDate, opts.before) : undefined,
+      ),
+    )
+    .orderBy(asc(entries.entryDate), asc(entries.createdAt))
+    .limit(opts.limit ?? 50);
+}
+
+/**
+ * Blockers logged before `range` that a standup for it still has to mention: the
+ * ones still open, and the ones resolved since `since` (the range's first instant).
+ */
+export async function listCarriedBlockers(
+  userId: string,
+  range: DateRange,
+  since: Date,
+): Promise<Entry[]> {
+  return getDb()
+    .select()
+    .from(entries)
+    .where(
+      and(
+        eq(entries.userId, userId),
+        eq(entries.isBlocker, true),
+        lt(entries.entryDate, range.start),
+        or(isNull(entries.resolvedAt), gte(entries.resolvedAt, since)),
+      ),
+    )
+    .orderBy(asc(entries.entryDate), asc(entries.createdAt))
+    .limit(50);
+}
+
+/** Marks a blocker resolved (a date) or open again (null). Entries that aren't blockers are left alone. */
+export async function setBlockerResolved(
+  userId: string,
+  id: string,
+  resolvedAt: Date | null,
+): Promise<Entry | undefined> {
+  const [row] = await getDb()
+    .update(entries)
+    .set({ resolvedAt, updatedAt: new Date() })
+    .where(and(eq(entries.id, id), eq(entries.userId, userId), eq(entries.isBlocker, true)))
     .returning();
   return row;
 }

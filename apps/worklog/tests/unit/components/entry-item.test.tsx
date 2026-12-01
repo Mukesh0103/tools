@@ -14,6 +14,7 @@ function entry(over: Partial<EntryView>): EntryView {
     source: "manual",
     externalId: null,
     url: null,
+    resolvedAt: null,
     ...over,
   };
 }
@@ -61,5 +62,34 @@ describe("EntryItem", () => {
     renderItem(entry({ text: "Merged - the hotfix by hand" }));
     expect(screen.getByText("Merged - the hotfix by hand")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
+
+describe("EntryItem blockers", () => {
+  it("offers Resolve on an open blocker and Reopen on a resolved one", async () => {
+    const onResolve = vi.fn();
+    const open = entry({ text: "Waiting on DB creds", isBlocker: true });
+    const { rerender } = render(
+      <EntryItem entry={open} onUpdate={vi.fn()} onDelete={vi.fn()} onResolve={onResolve} />,
+    );
+    expect(screen.getByText("Blocker")).toBeInTheDocument();
+    screen.getByRole("button", { name: "Resolve blocker" }).click();
+    expect(onResolve).toHaveBeenCalledWith(open, true);
+
+    const resolved = { ...open, resolvedAt: "2026-10-06T10:00:00.000Z" };
+    rerender(
+      <EntryItem entry={resolved} onUpdate={vi.fn()} onDelete={vi.fn()} onResolve={onResolve} />,
+    );
+    expect(screen.getByText("Resolved")).toBeInTheDocument();
+    expect(screen.queryByText("Blocker")).not.toBeInTheDocument();
+    screen.getByRole("button", { name: "Reopen blocker" }).click();
+    expect(onResolve).toHaveBeenLastCalledWith(resolved, false);
+  });
+
+  it("has no resolve button on lines that aren't blockers", () => {
+    render(
+      <EntryItem entry={entry({})} onUpdate={vi.fn()} onDelete={vi.fn()} onResolve={vi.fn()} />,
+    );
+    expect(screen.queryByRole("button", { name: /blocker/ })).not.toBeInTheDocument();
   });
 });

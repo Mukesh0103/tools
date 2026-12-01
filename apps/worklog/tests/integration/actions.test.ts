@@ -12,7 +12,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { createEntry, deleteEntry, restoreEntry, updateEntry } =
+const { createEntry, deleteEntry, resolveBlocker, restoreEntry, updateEntry } =
   await import("@/server/actions/entries");
 const { adoptBrowserTimezone, dismissReminder, saveSettings } =
   await import("@/server/actions/settings");
@@ -114,6 +114,36 @@ describe("entry actions", () => {
       ok: false,
       error: "That entry no longer exists.",
     });
+  });
+});
+
+describe("resolving blockers", () => {
+  it("resolves and reopens a blocker, and keeps the resolution through delete and undo", async () => {
+    const created = await createEntry({ raw: "Waiting on DB creds !blocker" });
+    if (!created.ok) throw new Error(created.error);
+    const resolved = await resolveBlocker({ id: created.data.id, resolved: true });
+    expect(resolved.ok && resolved.data.resolvedAt).toEqual(expect.any(String));
+
+    const deleted = await deleteEntry({ id: created.data.id });
+    if (!deleted.ok) throw new Error(deleted.error);
+    const restored = await restoreEntry(deleted.data);
+    expect(restored.ok && restored.data.resolvedAt).toBe(deleted.data.resolvedAt);
+
+    const reopened = await resolveBlocker({ id: created.data.id, resolved: false });
+    expect(reopened.ok && reopened.data.resolvedAt).toBeNull();
+  });
+
+  it("refuses plain lines and other people's blockers", async () => {
+    const plain = await createEntry({ raw: "Shipped export" });
+    if (!plain.ok) throw new Error(plain.error);
+    expect(await resolveBlocker({ id: plain.data.id, resolved: true })).toEqual({
+      ok: false,
+      error: "That blocker no longer exists.",
+    });
+    const mine = await createEntry({ raw: "Mine !blocker" });
+    if (!mine.ok) throw new Error(mine.error);
+    currentUser = (await createUser()).id;
+    expect((await resolveBlocker({ id: mine.data.id, resolved: true })).ok).toBe(false);
   });
 });
 

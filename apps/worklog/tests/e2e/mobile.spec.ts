@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { signInAsNewUser } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await signInAsNewUser(page, "e2e-mobile");
+});
 
 test("today works at 375px with the docked input and bottom tabs", async ({ page }) => {
-  await page.goto("/today");
   const input = page.getByRole("textbox", { name: "New entry" });
   await expect(input).toBeVisible();
   await expect(input).not.toBeFocused();

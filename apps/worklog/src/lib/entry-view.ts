@@ -12,6 +12,8 @@ export type EntryView = {
   source: EntrySource;
   externalId: string | null;
   url: string | null;
+  /** When a blocker was resolved (ISO instant). Null while open, and for entries that aren't blockers. */
+  resolvedAt: string | null;
 };
 
 export function toEntryView(entry: Entry, tz: string): EntryView {
@@ -25,6 +27,7 @@ export function toEntryView(entry: Entry, tz: string): EntryView {
     source: entry.source,
     externalId: entry.externalId,
     url: entry.url,
+    resolvedAt: entry.resolvedAt?.toISOString() ?? null,
   };
 }
 

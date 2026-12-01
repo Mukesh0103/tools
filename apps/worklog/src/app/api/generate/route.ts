@@ -3,7 +3,9 @@ import { currentUserId } from "@/lib/auth";
 import { listEntriesInRange } from "@/lib/db/queries/entries";
 import { insertGeneration } from "@/lib/db/queries/generations";
 import { getUserWithSettings } from "@/lib/db/queries/users";
+import { resolveTimeZone } from "@/lib/dates";
 import { buildOutput, toOutputEntry } from "@/lib/generate/plain";
+import { composeStandup } from "@/lib/standup";
 import { generateRequestSchema } from "@/lib/validators";
 
 export const runtime = "nodejs";
@@ -30,14 +32,27 @@ export async function POST(request: Request) {
   const user = await getUserWithSettings(userId);
   if (!user) return fail(401, "UNAUTHORIZED", "Sign in to generate.");
 
-  const rows = await listEntriesInRange(userId, range);
-  if (rows.length === 0) return fail(422, "EMPTY_RANGE", "No entries in this range.");
-
-  const output = buildOutput(type, {
-    entries: rows.map(toOutputEntry),
-    range,
-    format: parsed.data.format ?? user.settings.standupFormat,
-  });
+  const tz = resolveTimeZone(user.timezone);
+  const format = parsed.data.format ?? user.settings.standupFormat;
+  let built: { output: string; entryCount: number } | null;
+  if (type === "standup") {
+    // Standups also carry blockers from earlier days that are still open.
+    built = await composeStandup(userId, { range, tz, format });
+  } else {
+    const rows = await listEntriesInRange(userId, range);
+    built = rows.length
+      ? {
+          output: buildOutput(type, {
+            entries: rows.map((r) => toOutputEntry(r, tz)),
+            range,
+            format,
+          }),
+          entryCount: rows.length,
+        }
+      : null;
+  }
+  if (!built) return fail(422, "EMPTY_RANGE", "No entries in this range.");
+  const { output, entryCount } = built;
   const row = await insertGeneration({
     id: randomUUID(),
     userId,
@@ -47,6 +62,6 @@ export async function POST(request: Request) {
     output,
   });
 
-  const result: GenerateResult = { id: row.id, output, entryCount: rows.length };
+  const result: GenerateResult = { id: row.id, output, entryCount };
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 }

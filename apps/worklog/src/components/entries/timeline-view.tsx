@@ -31,7 +31,7 @@ export function TimelineView({
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState(filters.q);
   const searchRef = useRef<HTMLInputElement>(null);
-  const { items, update, remove } = useEntryMutations(entries);
+  const { items, update, remove, resolve } = useEntryMutations(entries);
   const groups = groupByDay(items);
   const filtered = Boolean(filters.q || filters.blockers);
 
@@ -151,6 +151,7 @@ export function TimelineView({
               entries={g.entries}
               onUpdate={update}
               onDelete={remove}
+              onResolve={resolve}
             />
           ))}
           {hasMore ? (

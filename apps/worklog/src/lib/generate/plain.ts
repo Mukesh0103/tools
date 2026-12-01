@@ -1,12 +1,35 @@
-import { formatDayMonth, formatShortDate, type DateRange, type ISODate } from "@/lib/dates";
+import {
+  daysBetween,
+  formatDayMonth,
+  formatShortDate,
+  todayInZone,
+  type DateRange,
+  type ISODate,
+} from "@/lib/dates";
 import type { Entry, GenerationType, StandupFormat } from "@/lib/db/schema";
+import { pluralize } from "@/lib/utils";
 
-export type OutputEntry = { date: ISODate; text: string; isBlocker: boolean };
+export type OutputEntry = {
+  date: ISODate;
+  text: string;
+  isBlocker: boolean;
+  /** The local day a blocker was resolved. Absent while it's open. */
+  resolvedOn?: ISODate | null;
+};
 
+/**
+ * `entries` is the range, oldest first. A standup may also be given blockers logged
+ * before the range (still open, or resolved during it), which it carries forward.
+ */
 export type OutputInput = { entries: OutputEntry[]; range: DateRange; format: StandupFormat };
 
-export function toOutputEntry(entry: Entry): OutputEntry {
-  return { date: entry.entryDate, text: entry.text, isBlocker: entry.isBlocker };
+export function toOutputEntry(entry: Entry, tz: string): OutputEntry {
+  return {
+    date: entry.entryDate,
+    text: entry.text,
+    isBlocker: entry.isBlocker,
+    resolvedOn: entry.resolvedAt ? todayInZone(tz, entry.resolvedAt) : null,
+  };
 }
 
 const bullet = (text: string) => `– ${text}`;
@@ -17,9 +40,21 @@ function section(heading: string, lines: string[], empty: string): string {
 
 function standup({ entries, range, format }: OutputInput): string {
   const today = range.end;
-  const blockers = entries.filter((e) => e.isBlocker);
-  const earlier = entries.filter((e) => !e.isBlocker && e.date !== today);
-  const now = entries.filter((e) => !e.isBlocker && e.date === today);
+  // Still open at the end of the range. Ones carried from earlier days say since when.
+  const blockers = entries
+    .filter((e) => e.isBlocker && (!e.resolvedOn || e.resolvedOn > today))
+    .map((e) =>
+      e.date < range.start ? { ...e, text: `${e.text} (since ${formatDayMonth(e.date)})` } : e,
+    );
+  // A blocker resolved during the range is progress, reported on the day it was resolved.
+  const unblocked = entries
+    .filter(
+      (e) => e.isBlocker && e.resolvedOn && e.resolvedOn >= range.start && e.resolvedOn <= today,
+    )
+    .map((e) => ({ ...e, date: e.resolvedOn!, isBlocker: false, text: `${e.text} (unblocked)` }));
+  const work = [...entries.filter((e) => !e.isBlocker && e.date >= range.start), ...unblocked];
+  const earlier = work.filter((e) => e.date !== today);
+  const now = work.filter((e) => e.date === today);
 
   if (format === "bullets") {
     const lines = [
@@ -62,6 +97,12 @@ function standup({ entries, range, format }: OutputInput): string {
   ].join("\n\n");
 }
 
+function unblockedAfter(e: OutputEntry): string {
+  if (!e.resolvedOn) return "";
+  const days = daysBetween(e.date, e.resolvedOn);
+  return days <= 0 ? " (unblocked the same day)" : ` (unblocked after ${pluralize(days, "day")})`;
+}
+
 function weekly({ entries }: OutputInput): string {
   const days = new Map<string, OutputEntry[]>();
   for (const e of entries) days.set(e.date, [...(days.get(e.date) ?? []), e]);
@@ -69,7 +110,7 @@ function weekly({ entries }: OutputInput): string {
     .map(([date, list]) =>
       [
         `**${formatShortDate(date)}**`,
-        ...list.map((e) => bullet(`${e.isBlocker ? "Blocked: " : ""}${e.text}`)),
+        ...list.map((e) => bullet(e.isBlocker ? `Blocked: ${e.text}${unblockedAfter(e)}` : e.text)),
       ].join("\n"),
     )
     .join("\n\n");

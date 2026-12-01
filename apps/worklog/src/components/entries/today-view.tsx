@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistanceToNowStrict } from "date-fns";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import { cn, pluralize } from "@/lib/utils";
 import { DayNav, dayHref, useDayRollover } from "./day-nav";
 import { EntryInput } from "./entry-input";
 import { EntryItem, NowRow, Rail } from "./entry-item";
+import { OpenBlockers } from "./open-blockers";
+import { StandupCard, type TodayStandup } from "./standup-card";
 import { TimezoneHint } from "./timezone-hint";
 import { useEntryMutations } from "./use-entry-mutations";
 
@@ -26,6 +28,8 @@ export function TodayView({
   integrations = [],
   week = [],
   standupCount = 0,
+  openBlockers = [],
+  standup,
 }: {
   date: string;
   today: string;
@@ -36,8 +40,12 @@ export function TodayView({
   week?: DayCount[];
   /** Entries since the last workday, the range a standup covers. */
   standupCount?: number;
+  /** Unresolved blockers from before today. Only passed on Today. */
+  openBlockers?: EntryView[];
+  /** The standup already written for today, if any. */
+  standup?: TodayStandup;
 }) {
-  const { items, freshId, add, update, remove } = useEntryMutations(entries);
+  const { items, freshId, add, update, remove, resolve } = useEntryMutations(entries);
   const isToday = date === today;
   const countLabel = isToday
     ? `${pluralize(items.length, "entry", "entries")} today`
@@ -84,6 +92,12 @@ export function TodayView({
           />
         </div>
 
+        {isToday ? <OpenBlockers blockers={openBlockers} today={today} /> : null}
+        {/* Phones have no side column, so a written standup shows here instead. */}
+        {isToday && standup ? (
+          <StandupCard count={standupCount + added} standup={standup} className="lg:hidden" />
+        ) : null}
+
         <section aria-labelledby="entries-heading" className="flex flex-col gap-1.5 max-md:gap-0">
           <div className="flex items-center justify-between pb-1 md:pr-1 md:pl-3">
             <h2 id="entries-heading" className="text-[13px] font-semibold text-subtle-foreground">
@@ -115,6 +129,7 @@ export function TodayView({
                   fresh={entry.id === freshId}
                   onUpdate={update}
                   onDelete={remove}
+                  onResolve={resolve}
                 />
               ))}
             </Rail>
@@ -132,7 +147,7 @@ export function TodayView({
         {week.length > 0 ? (
           <WeekBars week={week} date={date} today={today} liveCount={items.length} />
         ) : null}
-        {isToday ? <StandupCard count={standupCount + added} /> : null}
+        {isToday ? <StandupCard count={standupCount + added} standup={standup} /> : null}
         {integrations.length > 0 ? <SyncStatus integrations={integrations} /> : null}
       </aside>
     </div>
@@ -140,7 +155,7 @@ export function TodayView({
 }
 
 function DayGlance({ items }: { items: EntryView[] }) {
-  const blockers = items.filter((e) => e.isBlocker).length;
+  const blockers = items.filter((e) => e.isBlocker && !e.resolvedAt).length;
   const imported = items.filter((e) => e.source !== "manual").length;
   const tile = "flex flex-col-reverse justify-end gap-0.5 rounded-xl p-3";
   const figure = "font-display text-[28px] leading-[1.1] font-semibold";
@@ -234,29 +249,6 @@ function WeekBars({
           );
         })}
       </nav>
-    </div>
-  );
-}
-
-function StandupCard({ count }: { count: number }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-hover p-[18px] backdrop-blur-xl backdrop-saturate-150">
-      <span className="font-display text-xl font-semibold tracking-[-0.02em]">
-        {count > 0 ? "Your standup is ready to write" : "Nothing to report yet"}
-      </span>
-      <span className="text-[13px] leading-normal text-subtle-foreground">
-        {count > 0
-          ? `${pluralize(count, "line")} since your last workday. Turn them into an update you can paste into Slack.`
-          : "Log a few lines and Worklog will write your standup for you."}
-      </span>
-      {count > 0 ? (
-        <Button asChild variant="primary" size="md" className="h-10">
-          <Link href="/generate?type=standup&auto=1">
-            <Sparkles className="size-4" strokeWidth={2} aria-hidden />
-            Draft it now
-          </Link>
-        </Button>
-      ) : null}
     </div>
   );
 }

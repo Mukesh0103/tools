@@ -1,8 +1,17 @@
 "use client";
 
-import { ArrowUpRight, Check, GitPullRequest, Pencil, SquareKanban, Trash } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  CircleCheck,
+  GitPullRequest,
+  Pencil,
+  RotateCcw,
+  SquareKanban,
+  Trash,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { BlockerBadge } from "@/components/ui/chips";
+import { BlockerBadge, ResolvedBadge } from "@/components/ui/chips";
 import { Button } from "@/components/ui/button";
 import type { EntryView } from "@/lib/entry-view";
 import { splitStatus, type LineStatus } from "@/lib/integrations/pr-line";
@@ -15,6 +24,8 @@ export type EntryItemProps = {
   fresh?: boolean;
   onUpdate: (entry: EntryView, raw: string) => Promise<unknown>;
   onDelete: (entry: EntryView) => void;
+  /** Resolves (true) or reopens (false) a blocker. Without it, blockers get no resolve button. */
+  onResolve?: (entry: EntryView, resolved: boolean) => void;
 };
 
 /**
@@ -52,7 +63,7 @@ export function NowRow() {
   );
 }
 
-export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) {
+export function EntryItem({ entry, fresh, onUpdate, onDelete, onResolve }: EntryItemProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [showSaved, setShowSaved] = useState(Boolean(fresh));
@@ -133,11 +144,16 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) 
       </span>
       <Node entry={entry} fresh={showSaved} />
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 leading-[22px]">
-        <span className="text-[15px] break-words">
+        <span
+          className={cn(
+            "text-[15px] break-words",
+            entry.isBlocker && entry.resolvedAt && "text-subtle-foreground",
+          )}
+        >
           <EntryText entry={entry} />
           <SourceLink entry={entry} />
         </span>
-        {entry.isBlocker ? <BlockerBadge /> : null}
+        {entry.isBlocker ? entry.resolvedAt ? <ResolvedBadge /> : <BlockerBadge /> : null}
         {showSaved ? (
           <span
             className="inline-flex items-center gap-1 text-xs font-medium text-link"
@@ -150,6 +166,29 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete }: EntryItemProps) 
       </div>
       {/* Shown on hover or focus; phones have no hover, so there they open under the line once it has focus. */}
       <div className="hidden gap-0.5 transition-opacity group-focus-within:flex max-md:col-start-3 max-md:pt-1 md:-mt-[7px] md:flex md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+        {entry.isBlocker && onResolve ? (
+          entry.resolvedAt ? (
+            <Button
+              variant="icon"
+              size="icon"
+              aria-label="Reopen blocker"
+              title="Reopen blocker"
+              onClick={() => onResolve(entry, false)}
+            >
+              <RotateCcw className="size-[15px]" strokeWidth={1.75} />
+            </Button>
+          ) : (
+            <Button
+              variant="icon"
+              size="icon"
+              aria-label="Resolve blocker"
+              title="Resolve blocker"
+              onClick={() => onResolve(entry, true)}
+            >
+              <CircleCheck className="size-[15px]" strokeWidth={1.75} />
+            </Button>
+          )
+        ) : null}
         <Button variant="icon" size="icon" aria-label="Edit entry" onClick={startEdit}>
           <Pencil className="size-[15px]" strokeWidth={1.75} />
         </Button>
@@ -171,7 +210,11 @@ const NODE_ICONS = { github: GitPullRequest, jira: SquareKanban } as const;
 /** The dot on the rail: hollow for typed lines, an icon for imported ones, red for blockers. */
 function Node({ entry, fresh }: { entry: EntryView; fresh?: boolean }) {
   let mark: React.ReactNode;
-  if (entry.isBlocker) {
+  if (entry.isBlocker && entry.resolvedAt) {
+    mark = (
+      <span className="size-[9px] rounded-full border-2 border-blocker-border bg-background" />
+    );
+  } else if (entry.isBlocker) {
     mark = (
       <span className="size-[9px] rounded-full bg-blocker shadow-[0_0_0_4px_var(--blocker-soft)]" />
     );

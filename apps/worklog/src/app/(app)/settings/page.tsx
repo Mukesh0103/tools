@@ -40,6 +40,13 @@ export default async function SettingsPage() {
         reminderTime: user.settings.reminderTime.slice(0, 5),
         standupFormat: user.settings.standupFormat,
         aiSummaries: user.settings.aiSummaries,
+        autoStandupEnabled: user.settings.autoStandupEnabled,
+        autoStandupTime: user.settings.autoStandupTime.slice(0, 5),
+      }}
+      // The webhook itself never leaves the server; the page only learns whether one is set.
+      slack={{
+        connected: Boolean(user.settings.slackWebhook),
+        lastError: user.settings.slackLastError,
       }}
       integrations={integrations}
       aiAvailable={aiSummariesAvailable()}

@@ -5,24 +5,29 @@ export const alt =
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Light-theme tokens from globals.css.
+// Dark Glacier tokens from globals.css. Satori has no backdrop blur, so panels are a shade more opaque.
 const c = {
-  background: "#fafaf9",
-  surface: "#ffffff",
-  foreground: "#1c1917",
-  muted: "#78716c",
-  subtle: "#57534e",
-  border: "#e7e5e4",
-  blockerSoft: "#fef2f2",
-  blockerForeground: "#b91c1c",
-  prMerged: "#8250df",
-  logoBg: "#1c1917",
-  logoLine: "#fafaf9",
-  logoAccent: "#818cf8",
+  background: "#070b14",
+  surface: "rgba(255,255,255,0.06)",
+  foreground: "#eaf2ff",
+  muted: "#8395b1",
+  subtle: "#a9b8d0",
+  border: "rgba(255,255,255,0.11)",
+  primary: "#7dd3fc",
+  blocker: "#f49aae",
+  blockerSoft: "rgba(244,154,174,0.14)",
+  blockerBorder: "rgba(244,154,174,0.38)",
+  prMerged: "#c4b5fd",
+  logoBg: "#7dd3fc",
+  logoLine: "#04121f",
+  glowA: "rgba(56,189,248,0.30)",
+  glowB: "rgba(99,102,241,0.26)",
+  glowC: "rgba(34,211,238,0.16)",
 };
 
 // The same copy and sample day as the login page.
-const HEADLINE = "Standup, sorted.";
+// Two words with a gap: Satori trims the trailing space of a text node beside a styled span.
+const HEADLINE = ["Standup,", "sorted."] as const;
 const SUBLINE = "Log one line per task, or let GitHub and Jira do it.";
 const LOG: { time: string; text: string; status?: string; blocker?: boolean }[] = [
   { time: "10:20", text: "Sprint planning" },
@@ -44,7 +49,7 @@ const STANDUP = [
 
 // Satori needs TTF/OTF, so fetch a subset from Google Fonts. On failure the image falls back
 // to next/og's bundled font instead of failing the build.
-async function loadFont(family: string, weight: 400 | 600, text: string) {
+async function loadFont(family: string, weight: 400 | 600 | 700, text: string) {
   try {
     const params = new URLSearchParams({ family: `${family}:wght@${weight}`, text });
     const css = await (await fetch(`https://fonts.googleapis.com/css2?${params}`)).text();
@@ -72,10 +77,11 @@ function LogoMark({ size }: { size: number }) {
         padding: `0 ${size / 4}px`,
         borderRadius: size / 4,
         background: c.logoBg,
+        boxShadow: `0 0 0 1px rgba(125,211,252,0.4), 0 10px 30px -6px rgba(56,189,248,0.6)`,
       }}
     >
       <div style={{ ...line, background: c.logoLine }} />
-      <div style={{ ...line, width: size / 3, background: c.logoAccent }} />
+      <div style={{ ...line, width: size / 3, background: c.logoLine, opacity: 0.55 }} />
       <div style={{ ...line, width: (size * 5) / 12, background: c.logoLine }} />
     </div>
   );
@@ -87,7 +93,7 @@ const card = {
   flex: 1,
   gap: 6,
   padding: "22px 26px",
-  borderRadius: 14,
+  borderRadius: 18,
   border: `1px solid ${c.border}`,
   background: c.surface,
   fontSize: 21,
@@ -95,16 +101,12 @@ const card = {
 };
 
 export default async function OpengraphImage() {
-  const sansText = [
-    "Worklog",
-    HEADLINE,
-    SUBLINE,
-    ...STANDUP.flatMap((s) => [s.heading, ...s.items]),
-    " –→",
-  ].join("");
+  const displayText = ["Worklog", ...HEADLINE].join(" ");
+  const sansText = [SUBLINE, ...STANDUP.flatMap((s) => [s.heading, ...s.items]), " –→"].join("");
   const monoText = [...LOG.flatMap((l) => [l.time, l.status ?? "", l.text]), " !blocker"].join("");
   const fonts = (
     await Promise.all([
+      loadFont("Space Grotesk", 700, displayText),
       loadFont("Inter", 400, sansText),
       loadFont("Inter", 600, sansText),
       loadFont("JetBrains Mono", 400, monoText),
@@ -120,19 +122,44 @@ export default async function OpengraphImage() {
         width: "100%",
         height: "100%",
         padding: "60px 72px 64px",
-        background: c.background,
+        backgroundColor: c.background,
+        backgroundImage: [
+          `radial-gradient(circle at 8% -10%, ${c.glowA}, transparent 45%)`,
+          `radial-gradient(circle at 95% 5%, ${c.glowB}, transparent 40%)`,
+          `radial-gradient(circle at 55% 115%, ${c.glowC}, transparent 45%)`,
+        ].join(", "),
         color: c.foreground,
         fontFamily: "Inter",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <LogoMark size={40} />
-        <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.3 }}>Worklog</span>
+        <span
+          style={{
+            fontFamily: "Space Grotesk",
+            fontSize: 28,
+            fontWeight: 700,
+            letterSpacing: -0.6,
+          }}
+        >
+          Worklog
+        </span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <span style={{ fontSize: 76, fontWeight: 600, lineHeight: 1.05, letterSpacing: -2.5 }}>
-          {HEADLINE}
+        <span
+          style={{
+            display: "flex",
+            gap: 22,
+            fontFamily: "Space Grotesk",
+            fontSize: 80,
+            fontWeight: 700,
+            lineHeight: 1.05,
+            letterSpacing: -3,
+          }}
+        >
+          {HEADLINE[0]}
+          <span style={{ color: c.primary }}>{HEADLINE[1]}</span>
         </span>
         <span style={{ fontSize: 30, lineHeight: 1.3, color: c.subtle }}>{SUBLINE}</span>
       </div>
@@ -160,9 +187,10 @@ export default async function OpengraphImage() {
                 <span
                   style={{
                     padding: "0 8px",
-                    borderRadius: 6,
+                    borderRadius: 999,
+                    border: `1px solid ${c.blockerBorder}`,
                     background: c.blockerSoft,
-                    color: c.blockerForeground,
+                    color: c.blocker,
                   }}
                 >
                   !blocker
@@ -172,7 +200,9 @@ export default async function OpengraphImage() {
           ))}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", fontSize: 34, color: c.muted }}>→</div>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 34, color: c.primary }}>
+          →
+        </div>
 
         <div style={{ ...card, gap: 2, fontSize: 18, color: c.subtle }}>
           {STANDUP.map((section) => (

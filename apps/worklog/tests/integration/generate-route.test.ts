@@ -60,6 +60,23 @@ describe("POST /api/generate", () => {
     );
   });
 
+  it("carries a blocker still open from an earlier day into the standup", async () => {
+    await seedEntries(currentUser!, [
+      { entryDate: "2026-01-05", text: "Waiting on API keys", isBlocker: true },
+      {
+        entryDate: "2026-01-06",
+        text: "Old resolved blocker",
+        isBlocker: true,
+        resolvedAt: new Date("2026-01-07T10:00:00Z"),
+      },
+    ]);
+    const res = await post({});
+    const body = (await res.json()) as GenerateResult;
+    expect(body.output).toContain("– Waiting on API keys (since 5 Jan)");
+    expect(body.output).not.toContain("Old resolved blocker");
+    expect(body.entryCount).toBe(2);
+  });
+
   it("returns 422 EMPTY_RANGE when there's nothing to summarize, and saves nothing", async () => {
     const res = await post({ range: { start: "2020-01-01", end: "2020-01-07" } });
     expect(res.status).toBe(422);

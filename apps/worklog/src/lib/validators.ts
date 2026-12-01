@@ -27,6 +27,8 @@ export const updateEntrySchema = z.object({
 
 export const deleteEntrySchema = z.object({ id: z.uuid() });
 
+export const resolveBlockerSchema = z.object({ id: z.uuid(), resolved: z.boolean() });
+
 const httpsUrl = z
   .string()
   .max(2000)
@@ -42,6 +44,7 @@ export const restoreEntrySchema = z.object({
   source: z.enum(["manual", "github", "jira"]).optional(),
   externalId: z.string().min(1).max(300).nullish(),
   url: httpsUrl.nullish(),
+  resolvedAt: z.coerce.date().nullish(),
 });
 
 export const generationTypeSchema = z.enum(["standup", "weekly", "appraisal"]);
@@ -71,7 +74,18 @@ export const settingsSchema = z.object({
   standupFormat: standupFormatSchema,
   /** Optional so a tab opened before this setting existed can still save the rest. */
   aiSummaries: z.boolean().optional(),
+  autoStandupEnabled: z.boolean().optional(),
+  autoStandupTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):00$/, "Pick an hour")
+    .optional(),
 });
+
+export const slackWebhookSchema = z
+  .string()
+  .trim()
+  .min(1, "Paste your Slack webhook URL")
+  .max(300, "That doesn't look like a Slack webhook URL");
 
 export const MAX_SYNC_DAYS = 31;
 

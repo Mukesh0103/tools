@@ -36,3 +36,20 @@ export function onEntryLogged(listener: (date: ISODate) => void): () => void {
   window.addEventListener(ENTRY_LOGGED, handler);
   return () => window.removeEventListener(ENTRY_LOGGED, handler);
 }
+
+/**
+ * Whether the morning auto-standup should be written now: on a weekday, once the
+ * local time reaches `time`, and not already written today.
+ */
+export function isAutoStandupDue(opts: {
+  now: Date;
+  timezone: string;
+  time: string;
+  lastOn: ISODate | null;
+}): boolean {
+  const localDate = todayInZone(opts.timezone, opts.now);
+  if (opts.lastOn === localDate) return false;
+  const day = new Date(`${localDate}T00:00:00Z`).getUTCDay();
+  if (day === 0 || day === 6) return false;
+  return formatInTimeZone(opts.now, opts.timezone, "HH:mm") >= opts.time.slice(0, 5);
+}

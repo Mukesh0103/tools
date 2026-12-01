@@ -4,6 +4,7 @@ import {
   outputPreview,
   outputToHtml,
   outputToPlainText,
+  outputToSlack,
   sectionHeadings,
 } from "@/lib/generate/output";
 import { clipboardPayload } from "@/components/generate/output-format";
@@ -41,5 +42,16 @@ describe("output shape", () => {
     const { html, plain } = clipboardPayload("**Today**\n– Shipped");
     expect(html).toBe("<div><strong>Today</strong><br>– Shipped</div>");
     expect(plain).toBe("Today\n– Shipped");
+  });
+});
+
+describe("outputToSlack", () => {
+  it("uses Slack bold and bullets, and escapes what Slack would treat as markup", () => {
+    expect(outputToSlack(sample)).toBe(
+      "*Yesterday*\n• Shipped CSV export\n• Paired with Ravi\n\n*Today*\n• Fixed &lt;b&gt;pagination&lt;/b&gt;\n\n*Blockers*\n• None",
+    );
+    expect(outputToSlack("– Ping <!channel> & <@U123>")).toBe(
+      "• Ping &lt;!channel&gt; &amp; &lt;@U123&gt;",
+    );
   });
 });
