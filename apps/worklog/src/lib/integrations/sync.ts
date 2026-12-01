@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/queries/integrations";
 import type { Integration } from "@/lib/db/schema";
 import { clip, IntegrationError, type Activity } from "./activity";
+import { fetchConfluenceActivity } from "./confluence";
 import { decryptSecret } from "./crypto";
 import { fetchGitHubActivity } from "./github";
 import { fetchJiraActivity, listProjectKeys, type JiraCredentials } from "./jira";
@@ -33,8 +34,8 @@ export type SyncOptions = {
 };
 
 /**
- * Pulls the user's GitHub and Jira activity for a range of days and saves what's
- * new as entries. Providers sync independently: one failing never blocks the other.
+ * Pulls the user's GitHub, Jira and Confluence activity for a range of days and saves what's
+ * new as entries. Providers sync independently: one failing never blocks the others.
  */
 export async function syncUserActivity(userId: string, opts: SyncOptions): Promise<SyncResult> {
   const now = opts.now ?? new Date();
@@ -110,9 +111,11 @@ function readToken(integration: Integration): string {
   }
 }
 
-function jiraCredentials(integration: Integration): JiraCredentials {
+/** Jira and Confluence share Atlassian's site, email and API token. */
+function atlassianCredentials(integration: Integration): JiraCredentials {
   if (!integration.siteUrl || !integration.email) {
-    throw new IntegrationError("The Jira connection is incomplete. Connect again.", "auth");
+    const name = integration.provider === "confluence" ? "Confluence" : "Jira";
+    throw new IntegrationError(`The ${name} connection is incomplete. Connect again.`, "auth");
   }
   return {
     siteUrl: integration.siteUrl,
@@ -125,7 +128,7 @@ function jiraCredentials(integration: Integration): JiraCredentials {
 /** Null when Jira can't be read: GitHub lines then go without a key rather than failing. */
 async function loadJiraProjects(jira: Integration): Promise<ReadonlySet<string> | null> {
   try {
-    return await listProjectKeys(jiraCredentials(jira));
+    return await listProjectKeys(atlassianCredentials(jira));
   } catch (error) {
     console.warn(
       "[sync] couldn't load Jira projects; pull request lines go without ticket keys",
@@ -149,8 +152,16 @@ async function fetchActivity(
       jiraProjects: await jiraProjects(),
     });
   }
+  if (integration.provider === "confluence") {
+    return fetchConfluenceActivity({
+      creds: atlassianCredentials(integration),
+      accountId: integration.accountId,
+      range: opts.range,
+      tz: opts.tz,
+    });
+  }
   return fetchJiraActivity({
-    creds: jiraCredentials(integration),
+    creds: atlassianCredentials(integration),
     accountId: integration.accountId,
     range: opts.range,
     tz: opts.tz,

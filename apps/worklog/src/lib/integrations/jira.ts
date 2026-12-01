@@ -27,7 +27,7 @@ export type JiraCredentials = {
   token: string;
 };
 
-const GATEWAY = "https://api.atlassian.com/ex/jira";
+const GATEWAY = "https://api.atlassian.com/ex";
 const CLOUD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const REJECTED =
@@ -80,7 +80,7 @@ export type JiraChangelog = {
 };
 
 /**
- * Accepts "acme", "acme.atlassian.net" or a pasted Jira URL. Only Atlassian Cloud
+ * Accepts "acme", "acme.atlassian.net" or a pasted Jira or Confluence URL. Only Atlassian Cloud
  * hosts are allowed: the server sends the token to this address.
  */
 export function normalizeJiraSite(input: string): string | null {
@@ -144,10 +144,13 @@ async function jira<T>(creds: JiraCredentials, path: string, body?: unknown): Pr
 }
 
 /**
- * Atlassian's gateway address for a site, from the public tenant_info endpoint.
- * Null if the site doesn't say, so no token is ever sent anywhere unexpected.
+ * Atlassian's gateway address for a site and product, from the public tenant_info
+ * endpoint. Null if the site doesn't say, so no token is ever sent anywhere unexpected.
  */
-async function gatewayUrl(siteUrl: string): Promise<string | null> {
+export async function gatewayUrl(
+  siteUrl: string,
+  product: "jira" | "confluence" = "jira",
+): Promise<string | null> {
   try {
     const res = await fetch(`${siteUrl}/_edge/tenant_info`, {
       cache: "no-store",
@@ -156,7 +159,9 @@ async function gatewayUrl(siteUrl: string): Promise<string | null> {
     });
     if (!res.ok) return null;
     const { cloudId } = (await res.json()) as { cloudId?: unknown };
-    return typeof cloudId === "string" && CLOUD_ID.test(cloudId) ? `${GATEWAY}/${cloudId}` : null;
+    return typeof cloudId === "string" && CLOUD_ID.test(cloudId)
+      ? `${GATEWAY}/${product}/${cloudId}`
+      : null;
   } catch {
     return null;
   }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { describeSync, firstSyncError } from "@/lib/integrations/client";
+import { describeSync, firstSyncError, joinProviders } from "@/lib/integrations/client";
+
+describe("joinProviders", () => {
+  it("lists one, two or three providers the way you'd say them", () => {
+    expect(joinProviders(["github"])).toBe("GitHub");
+    expect(joinProviders(["github", "jira"])).toBe("GitHub and Jira");
+    expect(joinProviders(["github", "jira", "confluence"])).toBe("GitHub, Jira and Confluence");
+  });
+});
 
 describe("describeSync", () => {
   it("counts what was imported and from where", () => {

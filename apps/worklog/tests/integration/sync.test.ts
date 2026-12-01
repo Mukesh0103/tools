@@ -28,6 +28,7 @@ const { encryptSecret } = await import("@/lib/integrations/crypto");
 const { syncUserActivity } = await import("@/lib/integrations/sync");
 const { deleteEntry, restoreEntry } = await import("@/server/actions/entries");
 const { POST } = await import("@/app/api/sync/route");
+const { connectConfluence } = await import("@/server/actions/integrations");
 
 const DAY = "2026-10-05";
 const range = { start: DAY, end: DAY };
@@ -90,6 +91,17 @@ const jira = {
   status: 200,
 };
 
+const confluence = {
+  results: [
+    {
+      content: { id: "901", type: "page", _links: { webui: "/spaces/PAY/pages/901/Spike" } },
+      title: "Spike: Afterpay on the booking page",
+      resultGlobalContainer: { title: "Payments" },
+    },
+  ],
+  versions: [{ number: 1, authorId: "acc-me", createdAt: `${DAY}T10:30:00Z` }],
+};
+
 const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input);
   const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -104,6 +116,14 @@ const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit
     return Response.json({
       data: { search: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } },
     });
+  }
+  if (url.startsWith(`${SITE}/wiki/`)) {
+    if (url.includes("/wiki/rest/api/user/current"))
+      return Response.json({ accountId: "acc-me", displayName: "Ada", type: "known" });
+    if (url.includes("/wiki/rest/api/search"))
+      return Response.json({ results: confluence.results });
+    if (url.includes("/wiki/api/v2/pages/901/versions"))
+      return Response.json({ results: confluence.versions });
   }
   if (url.startsWith(SITE) || url.startsWith(GATEWAY)) {
     if (jira.status !== 200) return new Response("{}", { status: jira.status });
@@ -305,6 +325,56 @@ describe("syncUserActivity", () => {
     await syncUserActivity(currentUser, { range, tz: "UTC", force: true, aiSummaries: false });
     expect(ai.summarize).not.toHaveBeenCalled();
     expect(await texts(currentUser)).toContain("Merged - PAY-7 - Add Okta SSO #12");
+  });
+});
+
+describe("Confluence", () => {
+  it("imports pages you published, linked back to Confluence, once", async () => {
+    await upsertIntegration({
+      userId: currentUser,
+      provider: "confluence",
+      accountId: "acc-me",
+      displayName: "Ada",
+      siteUrl: SITE,
+      email: "ada@acme.test",
+      apiUrl: null,
+      secret: encryptSecret("jira-token-000"),
+    });
+    const result = await syncUserActivity(currentUser, { range, tz: "UTC", force: true });
+    expect(result.providers.find((p) => p.provider === "confluence")).toMatchObject({
+      status: "ok",
+      imported: 1,
+    });
+    const row = (await listEntriesForDay(currentUser, DAY)).find((r) => r.source === "confluence");
+    expect(row).toMatchObject({
+      text: "Published page in Payments: Spike: Afterpay on the booking page",
+      url: `${SITE}/wiki/spaces/PAY/pages/901/Spike`,
+      externalId: "confluence:acme.atlassian.net:901:published",
+    });
+    expect(row?.createdAt.toISOString()).toBe(`${DAY}T10:30:00.000Z`);
+
+    const again = await syncUserActivity(currentUser, { range, tz: "UTC", force: true });
+    expect(again.imported).toBe(0);
+  });
+
+  it("connects with Jira's email and token when both are left empty", async () => {
+    const res = await connectConfluence({ site: "acme.atlassian.net", email: "", token: "" });
+    expect(res).toEqual({ ok: true, data: { displayName: "Ada" } });
+    const saved = (await listIntegrations(currentUser)).find((i) => i.provider === "confluence");
+    expect(saved).toMatchObject({ siteUrl: SITE, email: "ada@acme.test", accountId: "acc-me" });
+    const auth = new Headers(fetchMock.mock.calls.at(-1)![1]!.headers).get("Authorization");
+    expect(auth).toBe(`Basic ${Buffer.from("ada@acme.test:jira-token-000").toString("base64")}`);
+  });
+
+  it("asks for a token when Jira isn't connected to borrow from", async () => {
+    await deleteIntegration(currentUser, "jira");
+    expect(await connectConfluence({ site: "acme.atlassian.net", email: "", token: "" })).toEqual({
+      ok: false,
+      error: "Add your Atlassian email and API token",
+    });
+    expect(
+      await connectConfluence({ site: "acme.atlassian.net", email: "ada@acme.test", token: "" }),
+    ).toMatchObject({ ok: false, error: expect.stringMatching(/or leave both empty/) });
   });
 });
 

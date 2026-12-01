@@ -80,7 +80,7 @@ export default async function LoginPage({
             </span>
           </p>
           <p className="max-w-110 text-lg leading-relaxed text-subtle-foreground">
-            Log one line per task, or let GitHub and Jira do it.
+            Log one line per task, or let GitHub, Jira and Confluence do it.
           </p>
           <div className="flex flex-col overflow-hidden rounded-[18px] glass shadow-lift">
             <div className="flex items-center border-b border-border px-4 py-3">
@@ -112,7 +112,11 @@ export default async function LoginPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-7 text-[13px] text-muted-foreground">
-          {["One line per task", "GitHub and Jira import", "Ready to paste into Slack"].map((t) => (
+          {[
+            "One line per task",
+            "GitHub, Jira and Confluence import",
+            "Ready to paste into Slack",
+          ].map((t) => (
             <span key={t} className="flex items-center gap-2">
               <span aria-hidden className="size-1.5 rounded-full bg-primary" />
               {t}

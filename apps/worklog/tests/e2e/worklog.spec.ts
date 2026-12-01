@@ -101,7 +101,7 @@ test("connecting an integration checks the details before saving", async ({ page
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
 
-  await card.getByRole("button", { name: "Connect", exact: true }).last().click();
+  await card.getByRole("button", { name: "Connect", exact: true }).nth(1).click();
   const jira = page.getByRole("dialog", { name: "Connect Jira" });
   await jira.getByLabel("Jira site").fill("jira.internal.example.com");
   await jira.getByLabel("Atlassian email").fill("ada@example.com");

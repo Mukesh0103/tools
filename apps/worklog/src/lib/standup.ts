@@ -49,7 +49,7 @@ export type AutoStandupResult =
   | { status: "drafted"; generation: Generation; slack: "off" | "posted" | "failed" };
 
 /**
- * The morning auto-standup for one user: imports fresh GitHub and Jira activity,
+ * The morning auto-standup for one user: imports fresh GitHub, Jira and Confluence activity,
  * writes the standup, saves it to History, and posts it to Slack when a webhook is
  * set. Runs at most once per local day, however many times it's called.
  */

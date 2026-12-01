@@ -1,12 +1,14 @@
 /**
- * The common shape GitHub and Jira activity is mapped into before it becomes an
- * entry. Mappers are pure functions of the API responses, so they're unit-tested
- * without a network.
+ * The common shape GitHub, Jira and Confluence activity is mapped into before it
+ * becomes an entry. Mappers are pure functions of the API responses, so they're
+ * unit-tested without a network.
  *
  * External ids are stable and say what happened, so re-syncing never duplicates:
  *   github:pr:acme/web#12:merged      also :opened and :closed (closed without merging)
  *   github:review:acme/web#45:2026-10-05      one per pull request per day
  *   jira:acme.atlassian.net:PROJ-7:10001:2026-10-05   one per issue, status and day
+ *   confluence:acme.atlassian.net:123:published       once per page
+ *   confluence:acme.atlassian.net:123:updated:2026-10-05   one per page per later day of edits
  */
 import { rangeBoundsUtc, todayInZone, type DateRange, type ISODate } from "@/lib/dates";
 import { MAX_ENTRY_LENGTH } from "@/lib/validators";

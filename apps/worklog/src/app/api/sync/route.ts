@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * POST /api/sync imports the signed-in user's GitHub and Jira activity.
+ * POST /api/sync imports the signed-in user's GitHub, Jira and Confluence activity.
  *   {}                                   standup range, skipped if synced in the last 10 minutes
  *   { "force": true }                    the same, always
  *   { "range": { start, end }, ... }     specific days, e.g. the day open on Today

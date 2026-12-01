@@ -69,7 +69,7 @@ export const verificationTokens = pgTable(
   (t) => [primaryKey({ columns: [t.identifier, t.token] })],
 );
 
-export const entrySource = pgEnum("entry_source", ["manual", "github", "jira"]);
+export const entrySource = pgEnum("entry_source", ["manual", "github", "jira", "confluence"]);
 
 export const entries = pgTable(
   "entries",
@@ -85,9 +85,9 @@ export const entries = pgTable(
     isBlocker: boolean().notNull().default(false),
     source: entrySource().notNull().default("manual"),
     /** Stable id of the imported activity (see lib/integrations/activity.ts), so a sync
-     *  never adds the same pull request or issue move twice. Null for typed entries. */
+     *  never adds the same pull request, issue move or page edit twice. Null for typed entries. */
     externalId: text(),
-    /** Link back to the pull request or issue. Null for typed entries. */
+    /** Link back to the pull request, issue or page. Null for typed entries. */
     url: text(),
     /** When a blocker was marked resolved. Null while it's open, and for entries that aren't blockers. */
     resolvedAt: timestamp({ withTimezone: true }),
@@ -121,7 +121,7 @@ export const entryDismissals = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.externalId] })],
 );
 
-export const integrationProvider = pgEnum("integration_provider", ["github", "jira"]);
+export const integrationProvider = pgEnum("integration_provider", ["github", "jira", "confluence"]);
 
 export const integrations = pgTable(
   "integrations",
@@ -130,14 +130,14 @@ export const integrations = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     provider: integrationProvider().notNull(),
-    /** GitHub login, or Jira account id. Used to pick out the user's own activity. */
+    /** GitHub login, or Atlassian account id. Used to pick out the user's own activity. */
     accountId: text().notNull(),
     /** Shown in Settings, e.g. "@octocat" or "Ada Lovelace". */
     displayName: text().notNull(),
-    /** Jira only: site origin ("https://acme.atlassian.net") and the email the token belongs to. */
+    /** Jira and Confluence: site origin ("https://acme.atlassian.net") and the email the token belongs to. */
     siteUrl: text(),
     email: text(),
-    /** Jira only: where API calls go when it isn't the site. Atlassian's gateway, for tokens with scopes. */
+    /** Jira and Confluence: where API calls go when it isn't the site. Atlassian's gateway, for tokens with scopes. */
     apiUrl: text(),
     /** The API token, encrypted with lib/integrations/crypto.ts. Never sent to the client. */
     secret: text().notNull(),

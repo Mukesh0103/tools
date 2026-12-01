@@ -41,7 +41,7 @@ export const restoreEntrySchema = z.object({
   isBlocker: z.boolean(),
   createdAt: z.coerce.date(),
   /** Imported entries keep their source, so undoing a delete also lifts the dismissal. */
-  source: z.enum(["manual", "github", "jira"]).optional(),
+  source: z.enum(["manual", "github", "jira", "confluence"]).optional(),
   externalId: z.string().min(1).max(300).nullish(),
   url: httpsUrl.nullish(),
   resolvedAt: z.coerce.date().nullish(),
@@ -112,6 +112,20 @@ export const jiraConnectSchema = z.object({
   email: z.email("Use the email you sign in to Jira with"),
   token: z.string().trim().min(10, "Paste your Atlassian API token").max(500),
 });
+
+/** Email and token may both be left empty to reuse the Jira connection's. */
+export const confluenceConnectSchema = z
+  .object({
+    site: z.string().trim().min(1, "Add your Confluence site").max(200),
+    email: z.union([z.literal(""), z.email("Use the email you sign in to Atlassian with")]),
+    token: z.union([
+      z.literal(""),
+      z.string().trim().min(10, "Paste your Atlassian API token").max(500),
+    ]),
+  })
+  .refine((v) => Boolean(v.email) === Boolean(v.token), {
+    message: "Add both your Atlassian email and API token, or leave both empty",
+  });
 
 export const saveGenerationEditSchema = z.object({
   id: z.uuid(),

@@ -1,10 +1,11 @@
 /** Shapes shared by the sync API and the client. Safe to import from client components. */
 
-export type IntegrationProviderId = "github" | "jira";
+export type IntegrationProviderId = "github" | "jira" | "confluence";
 
 export const PROVIDER_NAMES: Record<IntegrationProviderId, string> = {
   github: "GitHub",
   jira: "Jira",
+  confluence: "Confluence",
 };
 
 /** What Settings and Today know about a connection. The token never leaves the server. */
