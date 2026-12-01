@@ -43,19 +43,29 @@ describe("EntryItem", () => {
     );
   });
 
-  it("leaves review lines uncoloured", () => {
+  it.each([
+    ["Reviewed", "text-pr-reviewed"],
+    ["Approved", "text-pr-approved"],
+  ])("colours %s on a review", (status, colour) => {
     renderItem(
       entry({
         source: "github",
-        text: "Approved - Fix retry #45",
+        text: `${status} - Fix retry #45`,
         url: "https://github.com/a/b/pull/45",
       }),
     );
-    expect(screen.getByText("Approved")).not.toHaveClass(
-      "text-pr-open",
-      "text-pr-merged",
-      "text-pr-closed",
+    expect(screen.getByText(status)).toHaveClass(colour);
+  });
+
+  it("colours a Jira status inside the line, and Confluence's leading word", () => {
+    const { unmount } = renderItem(
+      entry({ source: "jira", text: "Moved PAYM-7 to Staging: Retry failed payouts" }),
     );
+    expect(screen.getByText("Staging")).toHaveClass("text-pr-approved");
+    expect(screen.getByText(/Moved PAYM-7 to/)).toBeInTheDocument();
+    unmount();
+    renderItem(entry({ source: "confluence", text: "Published page in Payments: Spike" }));
+    expect(screen.getByText("Published")).toHaveClass("text-pr-merged");
   });
 
   it("never colours a typed entry, even one that starts with a status word", () => {

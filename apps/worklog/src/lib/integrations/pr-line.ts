@@ -5,7 +5,7 @@
  *   Opened - Add Okta SSO #128            no Jira connected, or no ticket key on the PR
  *
  * Status, then the Jira issue key, then the PR title and number. The UI colours the
- * status (Opened green, Merged purple, Closed red). Pure, so client and server share it.
+ * status (see status-tone.ts). Pure, so client and server share it.
  */
 
 export const PR_STATUSES = ["Opened", "Merged", "Closed"] as const;
