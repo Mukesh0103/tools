@@ -238,7 +238,7 @@ export function SettingsForm({
           <RowLabel
             htmlFor="auto-time"
             title="Draft my standup each weekday"
-            description="At this time Worklog imports your GitHub and Jira activity, writes the standup and saves it to History, ready to copy from Today"
+            description="At this time Worklog imports your GitHub, Jira and Confluence activity, writes the standup and saves it to History, ready to copy from Today"
           />
           <div className="flex items-center gap-3">
             <div className="relative">

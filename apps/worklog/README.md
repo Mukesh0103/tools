@@ -8,7 +8,7 @@ Log one line per task. Worklog turns those lines into a **standup**, a **weekly 
 - **Keyboard-first.** `N` focuses the input, `/` searches the timeline, `G` then `W`/`A` generates a weekly summary or appraisal notes, and `⌘/Ctrl C` copies the output.
 - **Calm, dense and mobile-ready.** Every screen works at 375 px, in light and dark.
 - **Output is editable.** Generated text lands in an editable box. Your edits are what gets copied and saved.
-- **Or don't write at all.** Connect GitHub and Jira, and the pull requests you open, merge and review, and the issues you move, show up as entries on their own. With an Anthropic key, Claude writes each pull request's line from its description, commits and changed files.
+- **Or don't write at all.** Connect GitHub, Jira and Confluence, and the pull requests you open, merge and review, the issues you move and the pages you publish and edit show up as entries on their own. With an Anthropic key, Claude writes each pull request's line from its description, commits and changed files.
 
 ## Quick start
 
@@ -65,10 +65,11 @@ See [`.env.example`](.env.example) for every variable. Each integration switches
 
 OAuth callback URLs are `{APP_URL}/api/auth/callback/github` and `{APP_URL}/api/auth/callback/google`.
 
-GitHub and Jira need no server keys. Each user connects their own account in **Settings → Integrations**, with a token:
+GitHub, Jira and Confluence need no server keys. Each user connects their own account in **Settings → Integrations**, with a token:
 
 - **GitHub:** a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with read-only **Pull requests** access to the repos you work in. A classic token with `repo` also works. Signing in with GitHub isn't enough, because that token can't see private repos.
 - **Jira Cloud:** your site (`acme.atlassian.net`), your Atlassian email and an [API token](https://id.atlassian.com/manage-profile/security/api-tokens). Jira Server and Data Center aren't supported.
+- **Confluence Cloud:** your site and the same kind of Atlassian email and API token. If Jira is connected, leave the email and token empty to reuse Jira's. A token with scopes needs `search:confluence`, `read:confluence-user`, `read:page:confluence` and `read:blogpost:confluence`. Worklog adds "Published page in {space}: {title}" the day you publish a page or blog post, and "Updated page in {space}: {title}" for each later day you edit it. Drafts and other people's edits are left out.
 
 Tokens are stored encrypted (AES-256-GCM, with a key derived from `AUTH_SECRET`). Rotating `AUTH_SECRET` makes them unreadable, and Settings then asks each user to reconnect.
 
@@ -95,7 +96,7 @@ src/
 ├── lib/
 │   ├── db/                      # Drizzle schema, lazy client, migrator, queries/
 │   ├── generate/                # output templates (plain.ts) and the output shape
-│   ├── integrations/            # GitHub + Jira clients, pure mappers, AI summaries, sync, token crypto
+│   ├── integrations/            # GitHub, Jira + Confluence clients, pure mappers, AI summaries, sync, token crypto
 │   ├── auth.ts                  # Auth.js config, only providers whose keys are set
 │   ├── dates.ts                 # time-zone-aware ranges and labels
 │   ├── parse-entry.ts           # !blocker flag
@@ -111,17 +112,19 @@ src/
 
 **Moving between days.** The Today header reads `[Today] [‹][›]`. The heading is the only place that names the day you're on. The controls only move, and you can't go past today. The server works out "today" when it renders, so `useDayRollover` re-renders the page at local midnight, and when a tab left open overnight comes back into view. Entries typed on plain Today don't send a date: the server files them under the current day. If the device's zone differs from the saved one, Today offers to switch.
 
-**Integrations.** A sync fetches activity for a range of days, maps it to entries with pure functions (`lib/integrations/github.ts`, `jira.ts`), and inserts what's new:
+**Integrations.** A sync fetches activity for a range of days, maps it to entries with pure functions (`lib/integrations/github.ts`, `jira.ts`, `confluence.ts`), and inserts what's new:
 
-| Source | What becomes an entry                                    | Example                                                     |
-| ------ | -------------------------------------------------------- | ----------------------------------------------------------- |
-| GitHub | A pull request you opened, merged or closed              | `Merged - PAY-7 - Add Okta SSO to the admin dashboard #128` |
-| GitHub | Your reviews on someone else's PR, one per PR per day    | `Approved - Fix double charge on retry #45`                 |
-| Jira   | The last status you moved an issue to, per issue per day | `Moved PAY-7 to In Review: Retry failed payouts`            |
+| Source     | What becomes an entry                                    | Example                                                           |
+| ---------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| GitHub     | A pull request you opened, merged or closed              | `Merged - PAY-7 - Add Okta SSO to the admin dashboard #128`       |
+| GitHub     | Your reviews on someone else's PR, one per PR per day    | `Approved - Fix double charge on retry #45`                       |
+| Jira       | The last status you moved an issue to, per issue per day | `Moved PAY-7 to In Review: Retry failed payouts`                  |
+| Confluence | A page or blog post you published                        | `Published page in Payments: Spike: Afterpay on the booking page` |
+| Confluence | Your edits to a page, one per page per later day         | `Updated page in Payments: Release notes 01/12/2026`              |
 
 GitHub lines read **Status - Jira key - PR title #number**. The status is coloured on Today and the Timeline: Opened green, Merged purple, Closed red. The Jira key is taken from the PR title, then the branch name, then the description. It's only used if its project exists in your Jira, so `UTF-8` in a description is never mistaken for a ticket. It's left out when Jira isn't connected, or when the PR names no ticket. A PR opened and merged (or closed) on the same day is logged once, with its outcome.
 
-Every imported entry has a stable `external_id`, with a unique index on `(user_id, external_id)`, so re-syncing never duplicates. Imported entries are ordinary entries: you can edit them, and they feed standups, summaries and exports. Their time is when the work happened, and they link back to the PR or issue. Deleting one records a dismissal so it never comes back, and **Undo** lifts it. Edits survive later syncs.
+Every imported entry has a stable `external_id`, with a unique index on `(user_id, external_id)`, so re-syncing never duplicates. Imported entries are ordinary entries: you can edit them, and they feed standups, summaries and exports. Their time is when the work happened, and they link back to the PR, issue or page. Deleting one records a dismissal so it never comes back, and **Undo** lifts it. Edits survive later syncs.
 
 Like [release-please](https://github.com/googleapis/release-please), the line for a PR is built from what's already in GitHub. Without AI, the PR title is used with its conventional-commit prefix removed, and `fix:` and `revert:` keep their verb. With `ANTHROPIC_API_KEY` set, Settings shows a **Summarise pull requests with AI** toggle (hidden otherwise), and while it's on, Claude reads the description, commit messages and changed files, and writes one commit-subject-style line. That helps most when the title is vague ("Updates", "WIP"). Summaries run at low effort, at most 20 per sync, and any failure falls back to the title.
 
@@ -139,7 +142,7 @@ Every generator writes one text shape: `**Heading**` lines and `– ` bullets. T
 
 **Blockers.** A line with `!blocker` stays open until you resolve it: with **Resolve** on Today's "open blockers" card, or the ✓ on its row in the Timeline (↺ reopens it). Today lists open blockers from earlier days above your entries. Resolving sets `entries.resolved_at`, and an edit that drops `!blocker` clears it. A standup lists every blocker still open at the end of its range, including older ones, with "(since 24 Sep)". A blocker resolved during the range moves to the day it was resolved, as "(unblocked)". Weekly summaries say how long each blocker lasted. Exports include the resolved date.
 
-**Morning standup.** Switch on **Settings → Morning standup** and pick an hour. On weekdays, once that hour passes in your zone, Worklog imports your GitHub and Jira activity, writes the standup in your default format, and saves it to History. Today then shows "Your standup is ready" with **Copy standup**. It runs from `/api/cron/standup` (hourly, alongside the sync), or when you open Today first, whichever comes first. A claim on `settings.last_auto_standup_on` makes sure it's written once a day. If nothing's logged yet, it tries again on the next run. The draft is a snapshot: lines logged afterwards need **Open** and then **Generate** again.
+**Morning standup.** Switch on **Settings → Morning standup** and pick an hour. On weekdays, once that hour passes in your zone, Worklog imports your GitHub, Jira and Confluence activity, writes the standup in your default format, and saves it to History. Today then shows "Your standup is ready" with **Copy standup**. It runs from `/api/cron/standup` (hourly, alongside the sync), or when you open Today first, whichever comes first. A claim on `settings.last_auto_standup_on` makes sure it's written once a day. If nothing's logged yet, it tries again on the next run. The draft is a snapshot: lines logged afterwards need **Open** and then **Generate** again.
 
 Add a Slack [incoming webhook](https://api.slack.com/messaging/webhooks) and each morning's standup is also posted to that channel, in Slack's formatting. The URL must be `https://hooks.slack.com/services/…`. Saving it posts a short hello to check it works. It's stored encrypted, like integration tokens, and never sent to the browser. If a post fails, the draft is still saved, and Settings shows why.
 
@@ -183,6 +186,6 @@ Add a Slack [incoming webhook](https://api.slack.com/messaging/webhooks) and eac
 - Markdown and CSV export
 - Account deletion
 
-**Since the MVP:** GitHub and Jira import, with optional AI summaries of pull requests. Blockers that stay open until resolved. A morning standup that drafts itself and can post to Slack.
+**Since the MVP:** GitHub, Jira and Confluence import, with optional AI summaries of pull requests. Blockers that stay open until resolved. A morning standup that drafts itself and can post to Slack.
 
 **Later:** projects, team and manager views, grouping imported work by type in weekly summaries (release-please's Features / Bug Fixes sections), and swipe-to-delete on mobile (today it's tap a row, then the delete button).

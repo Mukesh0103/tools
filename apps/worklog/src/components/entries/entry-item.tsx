@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Check,
   CircleCheck,
+  FileText,
   GitPullRequest,
   Pencil,
   RotateCcw,
@@ -205,7 +206,7 @@ export function EntryItem({ entry, fresh, onUpdate, onDelete, onResolve }: Entry
   );
 }
 
-const NODE_ICONS = { github: GitPullRequest, jira: SquareKanban } as const;
+const NODE_ICONS = { github: GitPullRequest, jira: SquareKanban, confluence: FileText } as const;
 
 /** The dot on the rail: hollow for typed lines, an icon for imported ones, red for blockers. */
 function Node({ entry, fresh }: { entry: EntryView; fresh?: boolean }) {
@@ -259,9 +260,10 @@ function EntryText({ entry }: { entry: EntryView }) {
 const SOURCES = {
   github: { label: "Open on GitHub" },
   jira: { label: "Open in Jira" },
+  confluence: { label: "Open in Confluence" },
 } as const;
 
-/** Imported entries link back to the pull request or issue they came from. */
+/** Imported entries link back to the pull request, issue or page they came from. */
 function SourceLink({ entry }: { entry: EntryView }) {
   if (entry.source === "manual" || !entry.url?.startsWith("https://")) return null;
   const { label } = SOURCES[entry.source];

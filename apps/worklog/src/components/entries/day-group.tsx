@@ -25,6 +25,7 @@ export function DayGroup({
   const blockers = entries.filter((e) => e.isBlocker && !e.resolvedAt).length;
   const github = entries.filter((e) => e.source === "github").length;
   const jira = entries.filter((e) => e.source === "jira").length;
+  const confluence = entries.filter((e) => e.source === "confluence").length;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
       <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-background/70 px-0 pt-3.5 pb-3 backdrop-blur-xl md:px-3">
@@ -46,6 +47,9 @@ export function DayGroup({
           ) : null}
           {github > 0 ? <span className={`${pill} max-sm:hidden`}>{github} GitHub</span> : null}
           {jira > 0 ? <span className={`${pill} max-sm:hidden`}>{jira} Jira</span> : null}
+          {confluence > 0 ? (
+            <span className={`${pill} max-sm:hidden`}>{confluence} Confluence</span>
+          ) : null}
         </span>
       </div>
       <Rail>

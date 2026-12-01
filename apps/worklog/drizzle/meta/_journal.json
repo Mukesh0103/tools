@@ -43,6 +43,13 @@
       "when": 1796126466460,
       "tag": "0005_blockers_auto_standup",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796134654351,
+      "tag": "0006_confluence",
+      "breakpoints": true
     }
   ]
 }

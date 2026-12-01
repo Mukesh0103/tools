@@ -275,7 +275,7 @@ function SyncStatus({ integrations }: { integrations: IntegrationStatus[] }) {
 }
 
 /**
- * Imports GitHub and Jira activity. Opening Today syncs the standup range on its
+ * Imports GitHub, Jira and Confluence activity. Opening Today syncs the standup range on its
  * own (at most every 10 minutes). The button forces a sync of the day on screen.
  */
 function SyncButton({
@@ -375,14 +375,14 @@ function EmptyDay({ isToday, connected }: { isToday: boolean; connected: boolean
       </div>
       <span className="text-[13px] leading-normal text-subtle-foreground">
         {connected ? (
-          "Pull requests and issue moves show up here on their own as you work."
+          "Pull requests, issue moves and page edits show up here on their own as you work."
         ) : (
           <>
             Or{" "}
             <Link href="/settings" className="font-medium text-link hover:text-link-hover">
-              connect GitHub or Jira
+              connect GitHub, Jira or Confluence
             </Link>{" "}
-            and let your pull requests and tickets fill this in.
+            and let your pull requests, tickets and pages fill this in.
           </>
         )}
       </span>

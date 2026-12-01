@@ -12,7 +12,7 @@ const TIME_BUDGET_MS = 45_000;
 const CONCURRENCY = 3;
 
 /**
- * GET /api/cron/sync imports yesterday's and today's GitHub and Jira activity for
+ * GET /api/cron/sync imports yesterday's and today's GitHub, Jira and Confluence activity for
  * everyone who has connected an integration. Call it hourly with
  * `Authorization: Bearer $CRON_SECRET`.
  */

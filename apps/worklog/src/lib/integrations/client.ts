@@ -7,8 +7,10 @@ import { pluralize } from "@/lib/utils";
 import type { SyncRequest } from "@/lib/validators";
 import { PROVIDER_NAMES, type IntegrationProviderId, type SyncResult } from "./types";
 
+/** "GitHub", "GitHub and Jira", "GitHub, Jira and Confluence". */
 export function joinProviders(providers: IntegrationProviderId[]): string {
-  return providers.map((p) => PROVIDER_NAMES[p]).join(" and ");
+  const names = providers.map((p) => PROVIDER_NAMES[p]);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join("");
 }
 
 export type SyncSummary = { tone: "success" | "info" | "error"; message: string };

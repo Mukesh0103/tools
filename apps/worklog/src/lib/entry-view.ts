@@ -8,7 +8,7 @@ export type EntryView = {
   isBlocker: boolean;
   createdAt: string;
   time: string;
-  /** "manual" for typed entries; "github" or "jira" for imported ones, which also carry a link. */
+  /** "manual" for typed entries; "github", "jira" or "confluence" for imported ones, which also carry a link. */
   source: EntrySource;
   externalId: string | null;
   url: string | null;
